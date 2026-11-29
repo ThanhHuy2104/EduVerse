@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
+import HomePage from '../pages/HomePage.jsx'
 import CourseDetailPage from '../features/courses/pages/CourseDetailPage.jsx'
 import CourseEditorPage from '../features/courses/pages/CourseEditorPage.jsx'
 import LessonPage from '../features/courses/pages/LessonPage.jsx'
@@ -12,7 +13,7 @@ import ProfilePage from '../features/users/pages/ProfilePage.jsx'
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<CoursesPage />} />
+      <Route path="/" element={<HomePage />} />
       <Route path="/courses/:courseId" element={<CourseDetailPage />} />
       <Route path="/signin" element={<SignInPage />} />
       <Route path="/signup" element={<SignUpPage />} />
