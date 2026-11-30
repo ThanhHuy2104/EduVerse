@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight, Flame } from 'lucide-react'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
 
 export default function HomePage() {
@@ -26,7 +27,8 @@ export default function HomePage() {
               </Link>
               <button
                 type="button"
-                className="rounded-xl bg-zinc-950 px-5 py-3 text-xs font-semibold text-white hover:bg-zinc-800"
+                onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chatbot'))}
+                className="cursor-pointer rounded-xl bg-zinc-950 px-5 py-3 text-xs font-semibold text-white hover:bg-zinc-800"
               >
                 Nhờ AI gợi ý lộ trình
               </button>
@@ -34,7 +36,30 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <CoursesPage />
+
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-xl font-bold text-zinc-900 sm:text-2xl">
+              <Flame className="h-5 w-5 text-blue-900" />
+              <span>Các khóa học hot</span>
+            </h2>
+            <p className="mt-1 text-sm text-zinc-500">
+              Những khóa học lập trình được học viên quan tâm nhiều nhất
+            </p>
+          </div>
+
+          <Link
+            to="/courses"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-blue-900 hover:underline"
+          >
+            <span>Xem tất cả</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <CoursesPage showFilters={false} limit={6} />
+      </section>
     </>
   )
 }
