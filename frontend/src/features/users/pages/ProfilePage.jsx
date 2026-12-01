@@ -19,10 +19,8 @@ const DEMO_AVATAR =
 const INITIAL_PROFILE = {
   fullName: 'Nguyễn Văn An',
   email: 'an.nguyen@eduverse.vn',
-  phone: '0912 345 678',
-  birthDate: '2003-08-15',
-  occupation: 'Sinh viên Công nghệ thông tin',
-  bio: 'Đang theo đuổi lộ trình Fullstack Web với React, Node.js và MySQL.',
+  phone: '',
+  nickName: '',
 };
 
 export default function ProfilePage() {
@@ -63,6 +61,7 @@ export default function ProfilePage() {
             <h2 className="mt-4 text-lg font-bold text-zinc-900">
               {profile.fullName || 'Học viên EduVerse'}
             </h2>
+            {profile.nickName && <p className="text-sm text-zinc-700">{profile.nickName}</p>}
             <p className="mt-0.5 text-sm text-zinc-500">{INITIAL_PROFILE.email}</p>
 
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">
@@ -175,44 +174,20 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="profile-birthdate" className="mb-1.5 block text-sm font-medium text-zinc-800">
-                  Ngày sinh
-                </label>
-                <input
-                  id="profile-birthdate"
-                  type="date"
-                  value={profile.birthDate}
-                  onChange={(e) => handleChange('birthDate', e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-blue-900 focus:outline-none"
-                />
-              </div>
             </div>
 
             <div>
-              <label htmlFor="profile-occupation" className="mb-1.5 block text-sm font-medium text-zinc-800">
-                Nghề nghiệp / Lĩnh vực
+              <label htmlFor="profile-nickname" className="mb-1.5 block text-sm font-medium text-zinc-800">
+                Nickname
               </label>
               <input
-                id="profile-occupation"
+                id="profile-nickname"
                 type="text"
-                value={profile.occupation}
-                onChange={(e) => handleChange('occupation', e.target.value)}
-                placeholder="Ví dụ: Sinh viên CNTT, Backend Developer..."
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-blue-900 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-medium text-zinc-800">
-                Giới thiệu bản thân
-              </label>
-              <textarea
-                id="profile-bio"
-                rows={3}
-                value={profile.bio}
-                onChange={(e) => handleChange('bio', e.target.value)}
-                placeholder="Chia sẻ ngắn gọn về mục tiêu học tập của bạn..."
+                autoComplete="nickname"
+                maxLength={100}
+                value={profile.nickName}
+                onChange={(e) => handleChange('nickName', e.target.value)}
+                placeholder="Nhập biệt danh"
                 className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-blue-900 focus:outline-none"
               />
             </div>

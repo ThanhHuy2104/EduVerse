@@ -1,61 +1,69 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Star } from 'lucide-react';
 import {
   DURATION_OPTIONS,
   PRICE_OPTIONS,
   RATING_OPTIONS,
 } from '../data/sampleCourses.js';
 
-function FilterSection({ title, defaultOpen = true, children }) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+function FilterSection({ title, open, setOpen, children }) {
+  const active = open === title;
+  const container = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!active) return;
+    function dismiss(event) {
+      if (!container.current.contains(event.target)) setOpen(null);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [active, setOpen]);
 
   return (
-    <div className="border-b border-zinc-200 py-4 last:border-b-0">
+    <div ref={container} className="sm:relative" onKeyDown={(event) => {
+      if (active && event.key === 'Escape') {
+        setOpen(null);
+        trigger.current.focus();
+      }
+    }}>
       <button
+        ref={trigger}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full cursor-pointer items-center justify-between text-left text-sm font-bold text-zinc-900"
+        aria-expanded={active}
+        onClick={() => setOpen(active ? null : title)}
+        className="flex cursor-pointer items-center gap-2 py-2 text-sm text-zinc-700 hover:text-blue-900"
       >
-        <span>{title}</span>
-        {isOpen ? (
-          <ChevronUp className="h-4 w-4 text-zinc-500" />
-        ) : (
-          <ChevronDown className="h-4 w-4 text-zinc-500" />
-        )}
+        {title}
+        <ChevronDown className={`h-4 w-4 transition-transform ${active ? 'rotate-180' : ''}`} />
       </button>
-      {isOpen && <div className="mt-3 space-y-2">{children}</div>}
+      {active && (
+        <div className="absolute inset-x-0 z-20 max-h-72 space-y-3 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-4 shadow-lg sm:inset-x-auto sm:left-0 sm:w-64">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
 
-export default function CourseFilterSidebar({
+export default function CourseFilterBar({
   courses,
   filters,
-  hasActiveFilters,
   onToggleArrayFilter,
   onChangeFilter,
-  onResetFilters,
 }) {
+  const [open, setOpen] = useState(null);
   const categories = Array.from(new Set(courses.map((c) => c.category)));
 
   return (
-    <aside className="rounded-xl border border-zinc-200 bg-white p-5">
-      <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
-        <h2 className="text-base font-bold text-zinc-900">Bộ lọc khóa học</h2>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue-900 hover:underline"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Đặt lại
-          </button>
-        )}
-      </div>
-
+    <div className="relative flex flex-wrap items-center gap-x-5">
+      <span className="text-sm font-medium text-zinc-900">Bộ lọc:</span>
       {/* Danh mục */}
-      <FilterSection title="Danh mục">
+      <FilterSection open={open} setOpen={setOpen} title="Danh mục">
         {categories.map((cat) => {
           const count = courses.filter((c) => c.category === cat).length;
           const checked = filters.categories.includes(cat);
@@ -81,7 +89,7 @@ export default function CourseFilterSidebar({
       </FilterSection>
 
       {/* Đánh giá kiểu Udemy */}
-      <FilterSection title="Đánh giá">
+      <FilterSection open={open} setOpen={setOpen} title="Đánh giá">
         {RATING_OPTIONS.map((opt) => (
           <label
             key={opt.value}
@@ -118,7 +126,7 @@ export default function CourseFilterSidebar({
       </FilterSection>
 
       {/* Giá */}
-      <FilterSection title="Mức giá">
+      <FilterSection open={open} setOpen={setOpen} title="Mức giá">
         {PRICE_OPTIONS.map((opt) => (
           <label
             key={opt.value}
@@ -137,7 +145,8 @@ export default function CourseFilterSidebar({
       </FilterSection>
 
       {/* Thời lượng */}
-      <FilterSection title="Thời lượng video" defaultOpen={false}>
+      {courses.some((course) => course.durationHours != null) && (
+      <FilterSection open={open} setOpen={setOpen} title="Thời lượng video">
         {DURATION_OPTIONS.map((opt) => (
           <label
             key={opt.value}
@@ -153,6 +162,7 @@ export default function CourseFilterSidebar({
           </label>
         ))}
       </FilterSection>
-    </aside>
+      )}
+    </div>
   );
 }

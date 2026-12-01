@@ -47,7 +47,7 @@ export const signin = async ({ email, password }) => {
 
   const accessToken = signAccessToken(user.id);
 
-  const refreshToken = process.env.REFRESH_TOKEN_SECRET;
+  const refreshToken = crypto.randomBytes(48).toString('hex');
 
   await authRepository.saveSession(user.id, refreshToken);
 

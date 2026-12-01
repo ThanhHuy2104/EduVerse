@@ -103,7 +103,7 @@ export const createLesson = async (req, res, next) => {
     }
 };
 
-// Trả thông tin video bài giảng cho người có quyền xem.
+// Trả thông tin video bài giảng công khai.
 export const getLessonVideo = async (req, res, next) => {
     try {
         const lessonId = Number(req.params.lessonId);
@@ -112,9 +112,8 @@ export const getLessonVideo = async (req, res, next) => {
                 .status(400)
                 .json({ status: 'fail', message: 'ID bài giảng không hợp lệ.' });
         }
-        const userId = req.userId;
-        const lessonVideo = await courseService.getLessonVideo(userId, lessonId);
-        res.json({ status: 'success', data: { video_url: lessonVideo.video_url } });
+        const lessonVideo = await courseService.getLessonVideo(lessonId);
+        res.json({ status: 'success', data: { video_url: lessonVideo.video_url, course_id: lessonVideo.course_id } });
     } catch (error) {
         next(error);
     }

@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { Lock, Mail } from 'lucide-react';
 import AuthFormCard from '../components/AuthFormCard.jsx';
 import AuthInput from '../components/AuthInput.jsx';
 
 export default function SignInPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!email.trim() || !password.trim()) {
@@ -19,7 +21,12 @@ export default function SignInPage() {
     }
 
     setError('');
-    navigate('/');
+    try {
+      await axios.post('/api/auth/signin', { email: email.trim(), password });
+      navigate(/^\/lessons\/\d+$/.test(state?.from) ? state.from : '/', { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không thể đăng nhập. Vui lòng thử lại.');
+    }
   };
 
   return (

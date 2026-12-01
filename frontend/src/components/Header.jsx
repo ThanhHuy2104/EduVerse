@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
 
 export default function Header() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const queryFromUrl = searchParams.get('q') || ''
+  const queryFromUrl = new URLSearchParams(location.search).get('q') || ''
   const [searchText, setSearchText] = useState(queryFromUrl)
   const [prevQuery, setPrevQuery] = useState(queryFromUrl)
 
@@ -23,7 +22,8 @@ export default function Header() {
 
     if (location.pathname === '/courses') {
       const trimmed = value.trim()
-      setSearchParams(trimmed ? { q: trimmed } : {}, { replace: true })
+      const search = trimmed ? new URLSearchParams({ q: trimmed }).toString() : ''
+      navigate({ pathname: location.pathname, search }, { replace: true })
     }
   }
 
@@ -36,7 +36,7 @@ export default function Header() {
   const handleClearSearch = () => {
     setSearchText('')
     if (location.pathname === '/courses') {
-      setSearchParams({}, { replace: true })
+      navigate(location.pathname, { replace: true })
     }
   }
 

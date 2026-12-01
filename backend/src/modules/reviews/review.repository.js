@@ -2,10 +2,11 @@ import pool from '../../config/db.js'
 
 export const getCourseReviews = async (courseId) => {
     const [result] = await pool.execute(
-        `SELECT u.full_name AS fullName, r.rating, r.comment 
+        `SELECT r.id, u.full_name AS fullName, r.rating, r.comment, r.created_at
         FROM reviews AS r
         JOIN users AS u ON r.user_id = u.id 
-        WHERE r.course_id = ?`,
+        WHERE r.course_id = ?
+        ORDER BY r.created_at DESC, r.id DESC`,
         [courseId]
     )
     return result;

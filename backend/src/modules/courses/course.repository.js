@@ -3,7 +3,18 @@ import pool from "../../config/db.js";
 // Lấy danh sách khóa học đã duyệt.
 export const getCourses = async () => {
   const [courses] = await pool.query(
-    'SELECT * FROM courses WHERE status = "APPROVED"',
+    `SELECT c.*, cat.name AS category, u.full_name AS instructor,
+            COALESCE(r.rating, 0) AS rating, COALESCE(r.reviewCount, 0) AS reviewCount,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS students
+     FROM courses c
+     JOIN categories cat ON cat.id = c.category_id
+     JOIN users u ON u.id = c.author_id
+     LEFT JOIN (
+       SELECT course_id, ROUND(AVG(rating), 1) AS rating, COUNT(*) AS reviewCount
+       FROM reviews GROUP BY course_id
+     ) r ON r.course_id = c.id
+     WHERE c.status = 'APPROVED'
+     ORDER BY c.id`,
   );
   return courses;
 };
@@ -11,7 +22,11 @@ export const getCourses = async () => {
 // Lấy chi tiết khóa học cùng chương và bài học.
 export const getCourseById = async (courseId) => {
   const [courses] = await pool.query(
-    "SELECT * FROM courses WHERE id = ? AND status = 'APPROVED'", 
+    `SELECT c.*, cat.name AS category, u.full_name AS instructor
+     FROM courses c
+     JOIN categories cat ON cat.id = c.category_id
+     JOIN users u ON u.id = c.author_id
+     WHERE c.id = ? AND c.status = 'APPROVED'`,
     [courseId]);
   const course = courses[0];
   if (!course) return null;
@@ -80,16 +95,15 @@ export const createLesson = async (sectionId, lessonData) => {
   return result;
 };
 
-// Truy vấn video bài giảng và dữ liệu phục vụ kiểm tra quyền xem.
-export const getLessonVideo = async (userId, lessonId) => {
+// Truy vấn video bài giảng thuộc khóa học công khai.
+export const getLessonVideo = async (lessonId) => {
   const [result] = await pool.query(
-    `SELECT l.video_url, e.user_id AS enrolled_user_id
+    `SELECT l.video_url, s.course_id
     FROM lessons AS l
     JOIN sections AS s ON s.id = l.section_id
-    LEFT JOIN enrollments AS e
-        ON e.course_id = s.course_id AND e.user_id = ?
-    WHERE l.id = ?
-    `,[userId, lessonId],
+    JOIN courses AS c ON c.id = s.course_id
+    WHERE l.id = ? AND c.status = 'APPROVED'`,
+    [lessonId],
   );
   return result[0];
 };

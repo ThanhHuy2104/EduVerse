@@ -1,4 +1,5 @@
 import * as courseRepository from './course.repository.js';
+import { getCourseReviews } from '../reviews/review.repository.js';
 import { AppError } from '../../utils/appError.util.js';
 // Lấy danh sách khóa học đã duyệt.
 export const getCourses = async () => {
@@ -11,7 +12,8 @@ export const getCourseById = async (courseId) => {
     if (!course) {
         throw new AppError('Không tìm thấy khóa học.', 404);
     }
-    return course;
+    const reviews = await getCourseReviews(courseId);
+    return { ...course, reviews };
 };
 
 // Tạo khóa học mới với trạng thái PENDING.
@@ -76,14 +78,11 @@ export const createLesson = async (sectionId, lessonData) => {
     }
 };
 
-// Kiểm tra quyền mua khóa học trước khi lấy video bài giảng.
-export const getLessonVideo = async (userId, lessonId) => {
-    const lessonVideo = await courseRepository.getLessonVideo(userId, lessonId);
+// Lấy video bài giảng của khóa học đã duyệt.
+export const getLessonVideo = async (lessonId) => {
+    const lessonVideo = await courseRepository.getLessonVideo(lessonId);
     if (!lessonVideo) {
         throw new AppError('Không tìm thấy bài giảng.', 404);
-    }
-    if (lessonVideo.enrolled_user_id !== userId) {
-        throw new AppError('Bạn chưa đăng ký khóa học này.', 403);
     }
     return lessonVideo;
 };

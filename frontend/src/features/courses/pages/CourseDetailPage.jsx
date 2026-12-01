@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Star,
@@ -10,72 +10,53 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { formatVND } from '../../../data/mockData';
-import { sampleCourses } from '../data/sampleCourses.js';
+import { getCourseById } from '../services/course.service.js';
 
-const defaultCourse = {
-  id: 1,
-  category: 'Backend',
-  title: 'Node.js, Express & MySQL: Xây dựng hệ thống Backend chuẩn doanh nghiệp',
-  description:
-    'Làm chủ kiến trúc RESTful API, xác thực JWT, thiết kế cơ sở dữ liệu MySQL và triển khai thực tế.',
-  instructor: 'Nguyễn Minh Quân',
-  rating: 4.9,
-  totalLessons: 42,
-  duration: '18 giờ',
-  price: 799000,
-  sections: [
-    {
-      id: 1,
-      title: 'Phần 1: Làm quen với Node.js & Express',
-      lessons: [
-        'Giới thiệu lộ trình và cài đặt môi trường',
-        'Kiến trúc Express, Router và Middleware',
-        'Xử lý lỗi tập trung và validate dữ liệu',
-      ],
-    },
-    {
-      id: 2,
-      title: 'Phần 2: Kết nối MySQL & Xác thực JWT',
-      lessons: [
-        'Thiết kế bảng và kết nối MySQL với mysql2',
-        'Xây dựng luồng Đăng ký, Đăng nhập & Refresh Token',
-        'Phân quyền người dùng và bảo vệ API',
-      ],
-    },
-  ],
-};
-
-const fixedReviews = [
-  {
-    id: 1,
-    userName: 'Trần Minh Anh',
-    createdAt: '12/11/2026',
-    rating: 5,
-    comment: 'Khóa học giải thích rất dễ hiểu, phần thực hành JWT và MySQL cực kỳ sát dự án thật.',
-  },
-  {
-    id: 2,
-    userName: 'Lê Hoàng Nam',
-    createdAt: '05/11/2026',
-    rating: 5,
-    comment: 'Code sạch, cấu trúc thư mục rõ ràng, rất đáng tiền.',
-  },
-];
-
-export default function CourseDetailPage({ course: propCourse }) {
-  const navigate = useNavigate();
+export default function CourseDetailPage() {
   const { courseId } = useParams();
-  const matchedCourse = sampleCourses.find(
-    (item) => String(item.id) === String(courseId)
-  );
-  const course = propCourse ?? (matchedCourse ? { ...defaultCourse, ...matchedCourse } : defaultCourse);
-  const sections = course?.sections || [];
-  const [openSectionIds, setOpenSectionIds] = useState(() =>
-    sections[0] ? [sections[0].id] : []
-  );
+  return <CourseDetail key={courseId} courseId={courseId} />;
+}
 
-  if (!course) return null;
+function CourseDetail({ courseId }) {
+  const [course, setCourse] = useState(null);
+  const [error, setError] = useState('');
+  const [openSectionIds, setOpenSectionIds] = useState([]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadCourse() {
+      try {
+        const result = await getCourseById(courseId);
+        if (active) {
+          setCourse(result);
+          setOpenSectionIds(result.sections.length ? [result.sections[0].id] : []);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.response?.status === 404
+            ? 'Không tìm thấy khóa học.'
+            : 'Không thể tải thông tin khóa học. Vui lòng thử lại sau.');
+        }
+      }
+    }
+
+    loadCourse();
+    return () => { active = false; };
+  }, [courseId]);
+
+  if (error) return (
+    <div className="space-y-3">
+      <p role="alert">{error}</p>
+      <Link className="text-blue-900 underline" to="/courses">Quay lại danh sách</Link>
+    </div>
+  );
+  if (!course) return <p role="status">Đang tải thông tin khóa học…</p>;
+
+  const { sections, reviews } = course;
+  const rating = reviews.length
+    ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)
+    : null;
   const totalSectionLessons = sections.reduce(
     (sum, sec) => sum + (sec.lessons?.length || 0),
     0
@@ -98,14 +79,13 @@ export default function CourseDetailPage({ course: propCourse }) {
 
   return (
     <div className="max-w-6xl mx-auto -mt-10 px-4 sm:px-6 py-8">
-      <button
-        type="button"
-        onClick={() => navigate('/courses')}
+      <Link
+        to="/courses"
         className="flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Quay lại danh sách
-      </button>
+      </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cột trái: Thông tin & Đề cương */}
@@ -123,11 +103,11 @@ export default function CourseDetailPage({ course: propCourse }) {
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                <strong className="text-white">{course.rating}</strong> ({fixedReviews.length} đánh giá)
+                <strong className="text-white">{rating}</strong> {rating ? `(${reviews.length} đánh giá)` : 'Chưa có đánh giá'}
               </span>
               <span>•</span>
               <span>
-                {course.totalLessons} bài giảng ({course.duration})
+                {totalSectionLessons} bài giảng
               </span>
             </div>
           </div>
@@ -137,7 +117,7 @@ export default function CourseDetailPage({ course: propCourse }) {
             <h2 className="text-lg font-bold text-zinc-900">Nội dung khóa học</h2>
             <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
               <span>
-                {sections.length} phần • {totalSectionLessons} bài giảng • {course.duration}
+                {sections.length} chương • {totalSectionLessons} bài giảng
               </span>
               {sections.length > 0 && (
                 <button
@@ -178,13 +158,12 @@ export default function CourseDetailPage({ course: propCourse }) {
 
                     {isOpen && (
                       <ul className="divide-y divide-zinc-100 border-t border-zinc-200 bg-white">
-                        {lessons.map((lesson, i) => (
-                          <li
-                            key={i}
-                            className="px-4 py-2.5 text-sm text-zinc-700 flex items-center gap-2.5"
-                          >
-                            <PlayCircle className="w-4 h-4 text-blue-900 shrink-0" />
-                            <span>{lesson}</span>
+                        {lessons.map((lesson) => (
+                          <li key={lesson.id}>
+                            <Link to={`/lessons/${lesson.id}`} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-50 hover:text-blue-900">
+                              <PlayCircle className="w-4 h-4 text-blue-900 shrink-0" />
+                              <span>{lesson.title}</span>
+                            </Link>
                           </li>
                         ))}
                       </ul>
@@ -198,14 +177,15 @@ export default function CourseDetailPage({ course: propCourse }) {
           {/* Đánh giá từ học viên */}
           <div className="bg-white border border-zinc-200 rounded-lg p-6">
             <h2 className="text-lg font-bold text-zinc-900 mb-4">
-              Đánh giá của học viên ({fixedReviews.length})
+              Đánh giá của học viên ({reviews.length})
             </h2>
             <div className="space-y-4">
-              {fixedReviews.map((rev) => (
+              {reviews.length === 0 && <p className="text-sm text-zinc-500">Chưa có đánh giá cho khóa học này.</p>}
+              {reviews.map((rev) => (
                 <div key={rev.id} className="border-b border-zinc-100 pb-4 last:border-none">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-zinc-900">{rev.userName}</span>
-                    <span className="text-xs text-zinc-400">{rev.createdAt}</span>
+                    <span className="font-semibold text-sm text-zinc-900">{rev.fullName}</span>
+                    <span className="text-xs text-zinc-400">{new Date(rev.created_at).toLocaleDateString('vi-VN')}</span>
                   </div>
                   <div className="flex items-center gap-1 my-1">
                     {[...Array(rev.rating)].map((_, idx) => (
@@ -222,16 +202,16 @@ export default function CourseDetailPage({ course: propCourse }) {
         {/* Cột phải: Box đăng ký mua */}
         <div>
           <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden sticky top-24">
-            <div>
+            {course.thumbnail_url && (
               <img
-                src="https://monamedia.co/wp-content/uploads/2022/11/backend-la-gi.png"
+                src={course.thumbnail_url}
                 alt=""
                 className="w-full h-48 object-cover"
               />
-            </div>
+            )}
             <div className="p-6">
               <div className="text-2xl font-bold text-zinc-900">
-                {course.price === 0 ? 'Miễn phí' : formatVND(course.price)}
+                {Number(course.price) === 0 ? 'Miễn phí' : formatVND(course.price)}
               </div>
               <p className="text-xs text-zinc-500 mt-1">Truy cập trọn đời • Cấp chứng chỉ hoàn thành</p>
 

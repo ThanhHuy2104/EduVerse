@@ -6,8 +6,8 @@ export default function HomePage() {
   return (
     <>
       <section className="relative left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 w-screen bg-blue-900 py-12 text-white">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="ml-8 w-full lg:w-1/2">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
+          <div className="lg:pl-8">
             <span className="inline-flex rounded-md bg-zinc-950 px-3.5 py-2 text-[11px] font-semibold text-white">
               Nền tảng học lập trình trực tuyến
             </span>
@@ -32,6 +32,24 @@ export default function HomePage() {
               >
                 Nhờ AI gợi ý lộ trình
               </button>
+            </div>
+          </div>
+          <div aria-hidden="true" className="w-full min-w-0 max-w-lg overflow-hidden rounded-xl border border-blue-300/25 bg-slate-950 shadow-xl shadow-blue-950/30 lg:justify-self-center">
+            <div className="flex items-center gap-2 border-b border-white/10 bg-slate-900 px-5 py-3">
+              <span className="size-2 rounded-full bg-rose-400" />
+              <span className="size-2 rounded-full bg-amber-300" />
+              <span className="size-2 rounded-full bg-emerald-400" />
+              <span className="ml-3 font-mono text-xs text-slate-400">courses.route.js</span>
+            </div>
+            <div className="flex gap-4 px-4 py-5 font-mono text-xs leading-6 sm:gap-5 sm:px-6 sm:text-sm sm:leading-7">
+              <pre className="select-none border-r border-white/10 pr-3 text-right text-slate-500">{'1\n2\n3\n4\n5\n6\n7'}</pre>
+              <pre className="min-w-0 overflow-x-auto text-slate-200"><code>
+                {'router.'}<span className="text-sky-300">get</span>{'('}<span className="text-emerald-300">'/courses'</span>{',\n  '}
+                <span className="text-violet-300">async</span>{' (req, res) => {\n    '}
+                <span className="text-violet-300">const</span>{' courses = '}
+                <span className="text-violet-300">await</span>{'\n      Course.'}<span className="text-sky-300">findAll</span>{'();\n    '}
+                {'res.'}<span className="text-sky-300">json</span>{'(courses);\n  }\n);'}
+              </code></pre>
             </div>
           </div>
         </div>

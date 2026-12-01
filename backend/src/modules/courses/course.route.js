@@ -34,8 +34,8 @@ router.post('/:courseId/sections', protectedAuth, courseOwnerOrAdmin, validate(c
 // Thêm bài giảng video vào chương. Quyền: chủ khóa học / quản trị viên.
 router.post('/sections/:sectionId/lessons', protectedAuth, courseOwnerOrAdmin, validate(createLessonSchema), courseController.createLesson);
 
-// Lấy video bài giảng cho người dùng đã đăng ký khóa học.
-router.get('/lessons/:lessonId/video', protectedAuth, courseController.getLessonVideo);
+// Xem video của khóa học đã duyệt. Quyền: công khai.
+router.get('/lessons/:lessonId/video', courseController.getLessonVideo);
 
 export default router;
 
