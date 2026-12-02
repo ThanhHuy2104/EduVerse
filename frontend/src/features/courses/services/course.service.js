@@ -1,19 +1,17 @@
-import axios from 'axios'
-
-const coursesApi = axios.create({ baseURL: '/api/courses' })
+import api from '../../../services/api.js'
 
 export async function getCourses() {
-  const response = await coursesApi.get('/')
+  const response = await api.get('/courses')
   return response.data.data
 }
 
 export async function getCourseById(courseId) {
-  const response = await coursesApi.get(`/${encodeURIComponent(courseId)}`)
+  const response = await api.get(`/courses/${courseId}`)
   return response.data.data
 }
 
 export async function getLessonVideo(lessonId) {
-  const response = await coursesApi.get(`/lessons/${encodeURIComponent(lessonId)}/video`)
+  const response = await api.get(`/courses/lessons/${lessonId}/video`)
   return response.data.data
 }
 

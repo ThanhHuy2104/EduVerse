@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -11,21 +11,40 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { publishedCourses } from '../../courses/data/sampleCourses.js';
+import { getMyProfile } from '../services/user.service.js';
 
 const DEMO_AVATAR =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><rect width='160' height='160' rx='80' fill='%231e3a8a'/><circle cx='80' cy='60' r='28' fill='%23dbeafe'/><path d='M32 138c8-24 26-36 48-36s40 12 48 36' fill='%23dbeafe'/></svg>";
 
-const INITIAL_PROFILE = {
-  fullName: 'Nguyễn Văn An',
-  email: 'an.nguyen@eduverse.vn',
-  phone: '',
-  nickName: '',
-};
-
 export default function ProfilePage() {
-  const [profile, setProfile] = useState(INITIAL_PROFILE);
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadProfile() {
+      try {
+        const user = await getMyProfile(controller.signal);
+        if (!controller.signal.aborted) {
+          setProfile({ ...user, phone: user.phone ?? '', nickName: user.nickName ?? '' });
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err.response?.status === 401) {
+          navigate('/signin', { replace: true });
+        } else {
+          setError('Không thể tải hồ sơ. Vui lòng thử lại.');
+        }
+      }
+    }
+    loadProfile();
+    return () => controller.abort();
+  }, [navigate]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!profile) return <p role="status">Đang tải hồ sơ…</p>;
 
   const handleChange = (field, value) => {
     setSaved(false);
@@ -62,11 +81,11 @@ export default function ProfilePage() {
               {profile.fullName || 'Học viên EduVerse'}
             </h2>
             {profile.nickName && <p className="text-sm text-zinc-700">{profile.nickName}</p>}
-            <p className="mt-0.5 text-sm text-zinc-500">{INITIAL_PROFILE.email}</p>
+            <p className="mt-0.5 text-sm text-zinc-500">{profile.email}</p>
 
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Học viên
+              {profile.role === 'ADMIN' ? 'Quản trị viên' : 'Học viên'}
             </span>
 
             <div className="mt-6 space-y-3 border-t border-zinc-100 pt-5 text-left text-xs text-zinc-600">
@@ -75,14 +94,16 @@ export default function ProfilePage() {
                   <BookOpen className="h-4 w-4 text-blue-900" />
                   Khóa học đã đăng
                 </span>
-                <strong className="text-zinc-900">{publishedCourses.length} khóa</strong>
+                <strong className="text-zinc-900">{profile.courseCount} khóa</strong>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-blue-900" />
                   Ngày tham gia
                 </span>
-                <strong className="text-zinc-900">11/2026</strong>
+                <strong className="text-zinc-900">
+                  {profile.createdAt ? new Date(profile.createdAt).toLocaleDateString('vi-VN') : '—'}
+                </strong>
               </div>
             </div>
           </div>
@@ -100,7 +121,7 @@ export default function ProfilePage() {
                   Khóa học của bạn
                 </h3>
                 <p className="text-xs text-zinc-500">
-                  {publishedCourses.length} khóa học đang đăng bán
+                  {profile.publishedCount} khóa học đang đăng bán
                 </p>
               </div>
             </div>
@@ -166,7 +187,7 @@ export default function ProfilePage() {
                   <input
                     id="profile-email"
                     type="email"
-                    value={INITIAL_PROFILE.email}
+                    value={profile.email}
                     disabled
                     readOnly
                     className="w-full cursor-not-allowed rounded-lg border border-zinc-200 bg-zinc-100 py-2.5 pl-10 pr-3.5 text-sm text-zinc-500 focus:outline-none"

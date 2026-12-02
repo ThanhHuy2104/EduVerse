@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
+import { AuthContext } from '../contexts/AuthContext.jsx'
 
 export default function Header() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { isAuthenticated, Logout } = useContext(AuthContext)
+  const [loggingOut, setLoggingOut] = useState(false)
   const queryFromUrl = new URLSearchParams(location.search).get('q') || ''
   const [searchText, setSearchText] = useState(queryFromUrl)
   const [prevQuery, setPrevQuery] = useState(queryFromUrl)
@@ -37,6 +40,18 @@ export default function Header() {
     setSearchText('')
     if (location.pathname === '/courses') {
       navigate(location.pathname, { replace: true })
+    }
+  }
+
+  const handleLogout = async () => {
+    setLoggingOut(true)
+    try {
+      await Logout()
+      navigate('/signin', { replace: true })
+    } catch {
+      window.alert('Chưa thể xác nhận đăng xuất với máy chủ.')
+    } finally {
+      setLoggingOut(false)
     }
   }
 
@@ -81,9 +96,11 @@ export default function Header() {
             Khóa học
           </NavLink>
 
-          <NavLink to="/my-courses" className={({ isActive }) => isActive ? 'font-semibold text-blue-900' : 'text-zinc-600 hover:text-zinc-900'}>
-            Khóa học của tôi
-          </NavLink>
+          {isAuthenticated && (
+            <NavLink to="/my-courses" className={({ isActive }) => isActive ? 'font-semibold text-blue-900' : 'text-zinc-600 hover:text-zinc-900'}>
+              Khóa học của tôi
+            </NavLink>
+          )}
 
           {/* Giỏ hàng */}
           <Link
@@ -96,26 +113,27 @@ export default function Header() {
 
           {/* Hồ sơ cá nhân & Đăng nhập / Đăng ký */}
           <div className="flex items-center gap-2.5 border-l border-zinc-200 pl-3">
-            <Link
-              to="/profile"
-              className="flex items-center gap-2 text-zinc-800 hover:text-blue-900"
-            >
-              <User className="h-5 w-5" />
-              <span className="hidden lg:inline">Hồ sơ</span>
-            </Link>
-
-            <Link
-              to="/signin"
-              className="whitespace-nowrap rounded-md border border-zinc-300 px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
-            >
-              Đăng nhập
-            </Link>
-            <Link
-              to="/signup"
-              className="whitespace-nowrap rounded-md bg-blue-900 px-3 py-1.5 text-white hover:bg-blue-800"
-            >
-              Đăng ký
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link to="/profile" aria-label="Hồ sơ" className="flex items-center gap-2 text-zinc-800 hover:text-blue-900">
+                  <User className="h-5 w-5" />
+                  <span className="hidden lg:inline">Hồ sơ</span>
+                </Link>
+                <button type="button" onClick={handleLogout} disabled={loggingOut}
+                  className="cursor-pointer whitespace-nowrap rounded-md border border-zinc-300 px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 disabled:opacity-50">
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/signin" className="whitespace-nowrap rounded-md border border-zinc-300 px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900">
+                  Đăng nhập
+                </Link>
+                <Link to="/signup" className="whitespace-nowrap rounded-md bg-blue-900 px-3 py-1.5 text-white hover:bg-blue-800">
+                  Đăng ký
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       </div>

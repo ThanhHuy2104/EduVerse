@@ -1,31 +1,42 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import { Lock, Mail } from 'lucide-react';
-import AuthFormCard from '../components/AuthFormCard.jsx';
-import AuthInput from '../components/AuthInput.jsx';
+import { useState } from "react";
+import { Lock, Mail } from "lucide-react";
+import AuthFormCard from "../components/AuthFormCard.jsx";
+import AuthInput from "../components/AuthInput.jsx";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
+import { useNavigate } from "react-router-dom";
 
 export default function SignInPage() {
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
+  const { SignIn } = useAuth();
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     if (!email.trim() || !password.trim()) {
-      setError('Vui lòng nhập đầy đủ email và mật khẩu.');
+      setError("Vui lòng nhập đầy đủ email và mật khẩu.");
       return;
     }
 
-    setError('');
+    setError("");
+    setSubmitting(true);
     try {
-      await axios.post('/api/auth/signin', { email: email.trim(), password });
-      navigate(/^\/lessons\/\d+$/.test(state?.from) ? state.from : '/', { replace: true });
+      await SignIn({
+        email: email.trim(),
+        password,
+      });
+      navigate("/", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Không thể đăng nhập. Vui lòng thử lại.');
+      setError(
+        err.response?.data?.message ||
+          "Không thể đăng nhập tài khoản. Vui lòng thử lại.",
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 

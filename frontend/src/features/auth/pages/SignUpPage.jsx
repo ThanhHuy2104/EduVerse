@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, User } from 'lucide-react';
 import AuthFormCard from '../components/AuthFormCard.jsx';
 import AuthInput from '../components/AuthInput.jsx';
+import { signup } from '../services/auth.service.js';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -11,9 +12,11 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     if (!fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       setError('Vui lòng nhập đầy đủ họ tên, email và mật khẩu.');
@@ -26,14 +29,23 @@ export default function SignUpPage() {
     }
 
     setError('');
-    navigate('/');
+    setSubmitting(true);
+    try {
+      await signup({ fullName: fullName.trim(), email: email.trim(), password });
+      navigate('/signin', { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không thể đăng ký tài khoản. Vui lòng thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <AuthFormCard
       title="Đăng ký tài khoản"
       subtitle="Tạo tài khoản mới để bắt đầu học tập cùng EduVerse"
-      submitLabel="Đăng ký"
+      submitLabel={submitting ? 'Đang đăng ký…' : 'Đăng ký'}
+      submitDisabled={submitting}
       error={error}
       onSubmit={handleSubmit}
       footerText="Đã có tài khoản?"

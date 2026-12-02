@@ -5,6 +5,7 @@ export default function AuthFormCard({
   title,
   subtitle,
   submitLabel,
+  submitDisabled = false,
   error,
   onSubmit,
   footerText,
@@ -34,6 +35,7 @@ export default function AuthFormCard({
 
           <button
             type="submit"
+            disabled={submitDisabled}
             className="mt-2 w-full cursor-pointer rounded-lg bg-blue-900 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800"
           >
             {submitLabel}
