@@ -1,16 +1,16 @@
 import api from '../../../services/api.js'
 
-export async function getCourses() {
+export const getCourses = async () => {
   const response = await api.get('/courses')
   return response.data.data
 }
 
-export async function getCourseById(courseId) {
+export const getCourseById = async (courseId) => {
   const response = await api.get(`/courses/${courseId}`)
   return response.data.data
 }
 
-export async function getLessonVideo(lessonId) {
+export const getLessonVideo = async (lessonId) => {
   const response = await api.get(`/courses/lessons/${lessonId}/video`)
   return response.data.data
 }

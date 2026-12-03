@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
 import { AuthContext } from '../contexts/AuthContext.jsx'
 
-export default function Header() {
+const Header = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const { isAuthenticated, Logout } = useContext(AuthContext)
@@ -140,3 +140,5 @@ export default function Header() {
     </header>
   )
 }
+
+export default Header

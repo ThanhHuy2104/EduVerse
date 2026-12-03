@@ -5,7 +5,7 @@ import AuthFormCard from '../components/AuthFormCard.jsx';
 import AuthInput from '../components/AuthInput.jsx';
 import { signup } from '../services/auth.service.js';
 
-export default function SignUpPage() {
+const SignUpPage = () => {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -94,4 +94,6 @@ export default function SignUpPage() {
       />
     </AuthFormCard>
   );
-}
+};
+
+export default SignUpPage;

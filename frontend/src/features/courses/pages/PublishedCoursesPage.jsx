@@ -6,7 +6,7 @@ import { publishedCourses } from '../data/sampleCourses.js';
 
 const STATUS_TABS = ['Tất cả', 'Đang bán', 'Chờ duyệt'];
 
-export default function PublishedCoursesPage() {
+const PublishedCoursesPage = () => {
   const [selectedStatus, setSelectedStatus] = useState('Tất cả');
 
   const filteredCourses =
@@ -149,4 +149,6 @@ export default function PublishedCoursesPage() {
       </div>
     </section>
   );
-}
+};
+
+export default PublishedCoursesPage;

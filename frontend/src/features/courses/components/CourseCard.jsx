@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
-import { formatVND } from "../data/mockData";
+import { formatVND } from "../../../data/mockData.js";
+import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
+import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 
 const CourseCard = ({ course }) => {
   const navigate = useNavigate();
@@ -43,7 +45,10 @@ const CourseCard = ({ course }) => {
               aria-label={`${course.rating} sao`}
             >
               {Array.from({ length: 5 }, (_, index) => (
-                <Star key={index} className={`h-3 w-3 ${index < Math.round(course.rating) ? 'fill-current' : 'text-zinc-300'}`} />
+                <Star
+                  key={index}
+                  className={`h-3 w-3 ${index < Math.round(course.rating) ? "fill-current" : "text-zinc-300"}`}
+                />
               ))}
             </span>
             <span className="text-zinc-400">({course.reviewCount})</span>
@@ -58,18 +63,14 @@ const CourseCard = ({ course }) => {
             className="flex items-center gap-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              className="cursor-pointer rounded-xl border border-blue-900 px-3 py-1.5 text-[10px] font-semibold text-blue-900 hover:bg-blue-50"
-            >
-              Thêm vào giỏ hàng
-            </button>
-            <button
-              type="button"
-              className="cursor-pointer rounded-xl border border-blue-900 px-3 py-1.5 text-[10px] font-semibold text-blue-900 hover:bg-blue-50"
-            >
-              Mua ngay
-            </button>
+            <AddToCartButton
+              courseId={course.id}
+              className="cursor-pointer rounded-xl border border-blue-900 px-3 py-1.5 text-[10px] font-semibold text-blue-900 hover:bg-blue-50 disabled:opacity-50"
+            />
+            <BuyCourseButton
+              courseId={course.id}
+              className="cursor-pointer rounded-xl border border-blue-900 px-3 py-1.5 text-[10px] font-semibold text-blue-900 hover:bg-blue-50 disabled:opacity-50"
+            />
           </div>
         </div>
       </div>

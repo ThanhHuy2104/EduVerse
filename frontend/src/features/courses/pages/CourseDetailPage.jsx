@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Star,
@@ -8,58 +8,71 @@ import {
   ShoppingCart,
   ChevronDown,
   ChevronUp,
-} from 'lucide-react';
-import { formatVND } from '../../../data/mockData';
-import { getCourseById } from '../services/course.service.js';
+} from "lucide-react";
+import { formatVND } from "../../../data/mockData";
+import { getCourseById } from "../services/course.service.js";
+import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
+import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 
-export default function CourseDetailPage() {
+const CourseDetailPage = () => {
   const { courseId } = useParams();
   return <CourseDetail key={courseId} courseId={courseId} />;
-}
+};
 
-function CourseDetail({ courseId }) {
+const CourseDetail = ({ courseId }) => {
   const [course, setCourse] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [openSectionIds, setOpenSectionIds] = useState([]);
 
   useEffect(() => {
     let active = true;
 
-    async function loadCourse() {
+    const loadCourse = async () => {
       try {
         const result = await getCourseById(courseId);
         if (active) {
           setCourse(result);
-          setOpenSectionIds(result.sections.length ? [result.sections[0].id] : []);
+          setOpenSectionIds(
+            result.sections.length ? [result.sections[0].id] : [],
+          );
         }
       } catch (err) {
         if (active) {
-          setError(err.response?.status === 404
-            ? 'Không tìm thấy khóa học.'
-            : 'Không thể tải thông tin khóa học. Vui lòng thử lại sau.');
+          setError(
+            err.response?.status === 404
+              ? "Không tìm thấy khóa học."
+              : "Không thể tải thông tin khóa học. Vui lòng thử lại sau.",
+          );
         }
       }
     }
 
     loadCourse();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [courseId]);
 
-  if (error) return (
-    <div className="space-y-3">
-      <p role="alert">{error}</p>
-      <Link className="text-blue-900 underline" to="/courses">Quay lại danh sách</Link>
-    </div>
-  );
+  if (error)
+    return (
+      <div className="space-y-3">
+        <p role="alert">{error}</p>
+        <Link className="text-blue-900 underline" to="/courses">
+          Quay lại danh sách
+        </Link>
+      </div>
+    );
   if (!course) return <p role="status">Đang tải thông tin khóa học…</p>;
 
   const { sections, reviews } = course;
   const rating = reviews.length
-    ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)
+    ? (
+        reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      ).toFixed(1)
     : null;
   const totalSectionLessons = sections.reduce(
     (sum, sec) => sum + (sec.lessons?.length || 0),
-    0
+    0,
   );
   const allExpanded =
     sections.length > 0 &&
@@ -69,7 +82,7 @@ function CourseDetail({ courseId }) {
     setOpenSectionIds((prev) =>
       prev.includes(sectionId)
         ? prev.filter((id) => id !== sectionId)
-        : [...prev, sectionId]
+        : [...prev, sectionId],
     );
   };
 
@@ -98,23 +111,25 @@ function CourseDetail({ courseId }) {
             <p className="text-blue-100 text-sm mt-2">{course.description}</p>
             <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-blue-100">
               <span>
-                Giảng viên: <strong className="text-white">{course.instructor}</strong>
+                Giảng viên:{" "}
+                <strong className="text-white">{course.instructor}</strong>
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                <strong className="text-white">{rating}</strong> {rating ? `(${reviews.length} đánh giá)` : 'Chưa có đánh giá'}
+                <strong className="text-white">{rating}</strong>{" "}
+                {rating ? `(${reviews.length} đánh giá)` : "Chưa có đánh giá"}
               </span>
               <span>•</span>
-              <span>
-                {totalSectionLessons} bài giảng
-              </span>
+              <span>{totalSectionLessons} bài giảng</span>
             </div>
           </div>
 
           {/* Nội dung khóa học */}
           <div className="bg-white border border-zinc-200 rounded-lg p-6">
-            <h2 className="text-lg font-bold text-zinc-900">Nội dung khóa học</h2>
+            <h2 className="text-lg font-bold text-zinc-900">
+              Nội dung khóa học
+            </h2>
             <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
               <span>
                 {sections.length} chương • {totalSectionLessons} bài giảng
@@ -125,7 +140,7 @@ function CourseDetail({ courseId }) {
                   onClick={toggleAllSections}
                   className="cursor-pointer font-semibold text-blue-900 hover:underline"
                 >
-                  {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
+                  {allExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}
                 </button>
               )}
             </div>
@@ -160,7 +175,10 @@ function CourseDetail({ courseId }) {
                       <ul className="divide-y divide-zinc-100 border-t border-zinc-200 bg-white">
                         {lessons.map((lesson) => (
                           <li key={lesson.id}>
-                            <Link to={`/lessons/${lesson.id}`} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-50 hover:text-blue-900">
+                            <Link
+                              to={`/lessons/${lesson.id}`}
+                              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-50 hover:text-blue-900"
+                            >
                               <PlayCircle className="w-4 h-4 text-blue-900 shrink-0" />
                               <span>{lesson.title}</span>
                             </Link>
@@ -180,16 +198,30 @@ function CourseDetail({ courseId }) {
               Đánh giá của học viên ({reviews.length})
             </h2>
             <div className="space-y-4">
-              {reviews.length === 0 && <p className="text-sm text-zinc-500">Chưa có đánh giá cho khóa học này.</p>}
+              {reviews.length === 0 && (
+                <p className="text-sm text-zinc-500">
+                  Chưa có đánh giá cho khóa học này.
+                </p>
+              )}
               {reviews.map((rev) => (
-                <div key={rev.id} className="border-b border-zinc-100 pb-4 last:border-none">
+                <div
+                  key={rev.id}
+                  className="border-b border-zinc-100 pb-4 last:border-none"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-zinc-900">{rev.fullName}</span>
-                    <span className="text-xs text-zinc-400">{new Date(rev.created_at).toLocaleDateString('vi-VN')}</span>
+                    <span className="font-semibold text-sm text-zinc-900">
+                      {rev.fullName}
+                    </span>
+                    <span className="text-xs text-zinc-400">
+                      {new Date(rev.created_at).toLocaleDateString("vi-VN")}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1 my-1">
                     {[...Array(rev.rating)].map((_, idx) => (
-                      <Star key={idx} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <Star
+                        key={idx}
+                        className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                      />
                     ))}
                   </div>
                   <p className="text-sm text-zinc-700">{rev.comment}</p>
@@ -211,24 +243,25 @@ function CourseDetail({ courseId }) {
             )}
             <div className="p-6">
               <div className="text-2xl font-bold text-zinc-900">
-                {Number(course.price) === 0 ? 'Miễn phí' : formatVND(course.price)}
+                {Number(course.price) === 0
+                  ? "Miễn phí"
+                  : formatVND(course.price)}
               </div>
-              <p className="text-xs text-zinc-500 mt-1">Truy cập trọn đời • Cấp chứng chỉ hoàn thành</p>
+              <p className="text-xs text-zinc-500 mt-1">
+                Truy cập trọn đời • Cấp chứng chỉ hoàn thành
+              </p>
 
               <div className="mt-5 space-y-3">
-                <button
-                  type="button"
-                  className="w-full py-3 bg-blue-900 text-white font-semibold text-sm rounded hover:bg-blue-800"
-                >
-                  Mua ngay
-                </button>
-                <button
-                  type="button"
-                  className="w-full py-2.5 border border-zinc-900 text-zinc-900 font-semibold text-sm rounded flex items-center justify-center gap-2 hover:bg-zinc-50"
+                <BuyCourseButton
+                  courseId={course.id}
+                  className="w-full rounded bg-blue-900 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                />
+                <AddToCartButton
+                  courseId={course.id}
+                  className="w-full py-2.5 border border-zinc-900 text-zinc-900 font-semibold text-sm rounded flex items-center justify-center gap-2 hover:bg-zinc-50 disabled:opacity-50"
                 >
                   <ShoppingCart className="w-4 h-4" />
-                  Thêm vào giỏ hàng
-                </button>
+                </AddToCartButton>
               </div>
 
               <ul className="mt-6 space-y-2 text-xs text-zinc-600 border-t border-zinc-100 pt-4">
@@ -247,4 +280,6 @@ function CourseDetail({ courseId }) {
       </div>
     </div>
   );
-}
+};
+
+export default CourseDetailPage;

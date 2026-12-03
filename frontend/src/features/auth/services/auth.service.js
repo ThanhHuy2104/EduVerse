@@ -1,16 +1,16 @@
 import api from '../../../services/api.js'
 
-export async function signup({ fullName, email, password }) {
+export const signup = async ({ fullName, email, password }) => {
   const response = await api.post('/auth/signup', { fullName, email, password })
   return response.data.data
 }
 
-export async function signin({email, password}) {
+export const signin = async ({email, password}) => {
   const response =  await api.post('/auth/signin', {email, password});
   return response.data.data
 }
 
-export async function logout() {
+export const logout = async () => {
   const response = await api.post('/auth/logout')
   return response.data
 }

@@ -79,10 +79,14 @@ export const createLesson = async (sectionId, lessonData) => {
 };
 
 // Lấy video bài giảng của khóa học đã duyệt.
-export const getLessonVideo = async (lessonId) => {
-    const lessonVideo = await courseRepository.getLessonVideo(lessonId);
+export const getLessonVideo = async (userId, lessonId) => {
+    const lessonVideo = await courseRepository.getLessonVideo(userId, lessonId);
     if (!lessonVideo) {
         throw new AppError('Không tìm thấy bài giảng.', 404);
+    }
+
+    if(lessonVideo.enrollment_id == null) {
+        throw new AppError('Bạn cần đăng ký khóa học để xem video', 403);
     }
     return lessonVideo;
 };

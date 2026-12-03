@@ -16,7 +16,7 @@ import { getMyProfile } from '../services/user.service.js';
 const DEMO_AVATAR =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><rect width='160' height='160' rx='80' fill='%231e3a8a'/><circle cx='80' cy='60' r='28' fill='%23dbeafe'/><path d='M32 138c8-24 26-36 48-36s40 12 48 36' fill='%23dbeafe'/></svg>";
 
-export default function ProfilePage() {
+const ProfilePage = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
@@ -24,7 +24,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function loadProfile() {
+    const loadProfile = async () => {
       try {
         const user = await getMyProfile(controller.signal);
         if (!controller.signal.aborted) {
@@ -227,4 +227,6 @@ export default function ProfilePage() {
       </div>
     </section>
   );
-}
+};
+
+export default ProfilePage;

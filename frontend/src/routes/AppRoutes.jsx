@@ -12,7 +12,7 @@ import ProfilePage from '../features/users/pages/ProfilePage.jsx'
 import PublishedCoursesPage from '../features/courses/pages/PublishedCoursesPage.jsx'
 import AdminPage from '../features/admin/pages/AdminPage.jsx'
 
-export default function AppRoutes() {
+const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
@@ -32,3 +32,5 @@ export default function AppRoutes() {
     </Routes>
   )
 }
+
+export default AppRoutes

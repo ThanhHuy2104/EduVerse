@@ -1,44 +1,164 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useContext, useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ShoppingCart, Star, Trash2 } from 'lucide-react';
+import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import { formatVND } from '../../../data/mockData.js';
-import { sampleCourses } from '../../courses/data/sampleCourses.js';
+import {
+  checkoutCart,
+  getCartItems,
+  removeCartItem,
+} from '../services/services.service.js';
 
-export default function CartPage() {
-  const [cartItems, setCartItems] = useState(() => sampleCourses.slice(0, 2));
-  const [selectedIds, setSelectedIds] = useState(() =>
-    sampleCourses.slice(0, 2).map((item) => item.id)
-  );
+// Component trang giỏ hàng: kiểm tra đăng nhập trước khi hiển thị nội dung.
+const CartPage = () => {
+  // Access token của người dùng hiện tại lấy từ AuthContext.
+  const { accessToken } = useContext(AuthContext);
+  if (!accessToken) return <Navigate to="/signin" replace />;
+  return <CartContent key={accessToken} />;
+};
+
+// Nội dung chính của trang giỏ hàng sau khi người dùng đã đăng nhập.
+const CartContent = () => {
+  // Hàm điều hướng trang khi gặp lỗi xác thực (401).
+  const navigate = useNavigate();
+  // Danh sách khóa học trong giỏ (null = đang tải dữ liệu từ API).
+  const [cartItems, setCartItems] = useState(null);
+  // Mảng ID các khóa học đang được tick chọn để thanh toán.
+  const [selectedIds, setSelectedIds] = useState([]);
+  // Thông báo lỗi khi tải danh sách giỏ hàng ban đầu thất bại.
+  const [loadError, setLoadError] = useState('');
+  // Thông báo lỗi khi thao tác xóa hoặc thanh toán thất bại.
+  const [actionError, setActionError] = useState('');
+  // ID khóa học đang được gửi request xóa (dùng để khóa nút Xóa tương ứng).
+  const [removingId, setRemovingId] = useState(null);
+  // Cờ đánh dấu đang gửi request thanh toán lên server.
+  const [checkingOut, setCheckingOut] = useState(false);
+  // Cờ đánh dấu vừa thanh toán thành công để hiển thị banner thông báo.
   const [checkedOut, setCheckedOut] = useState(false);
 
+  useEffect(() => {
+    // Bộ điều khiển hủy request khi component bị unmount.
+    const controller = new AbortController();
+
+    // Tải danh sách khóa học trong giỏ hàng từ API và mặc định chọn tất cả.
+    const loadCart = async () => {
+      try {
+        const items = await getCartItems(controller.signal);
+        if (!controller.signal.aborted) {
+          setCartItems(items);
+          setSelectedIds(items.map((item) => item.id));
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err.response?.status === 401) {
+          navigate('/signin', { replace: true });
+        } else {
+          setLoadError(
+            err.response?.data?.message || 'Không thể tải giỏ hàng. Vui lòng thử lại.'
+          );
+        }
+      }
+    }
+
+    loadCart();
+    return () => controller.abort();
+  }, [navigate]);
+
+  if (loadError) {
+    return (
+      <section className="mx-auto max-w-6xl space-y-4">
+        <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">Giỏ hàng</h1>
+        <p role="alert" className="text-sm text-red-600">
+          {loadError}
+        </p>
+      </section>
+    );
+  }
+
+  if (cartItems === null) {
+    return (
+      <section className="mx-auto max-w-6xl space-y-4">
+        <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">Giỏ hàng</h1>
+        <p role="status" className="text-sm text-zinc-500">
+          Đang tải giỏ hàng…
+        </p>
+      </section>
+    );
+  }
+
+  // Danh sách các khóa học đang được chọn trong giỏ.
   const selectedItems = cartItems.filter((item) => selectedIds.includes(item.id));
+  // Tổng tiền của các khóa học đang được chọn.
   const totalPrice = selectedItems.reduce((sum, item) => sum + item.price, 0);
+  // Kiểm tra tất cả khóa học trong giỏ có đang được chọn hết hay không.
   const allSelected =
     cartItems.length > 0 && cartItems.every((item) => selectedIds.includes(item.id));
 
+  // Bật hoặc tắt chọn một khóa học theo courseId.
   const handleToggleItem = (courseId) => {
     setCheckedOut(false);
+    setActionError('');
     setSelectedIds((prev) =>
       prev.includes(courseId) ? prev.filter((id) => id !== courseId) : [...prev, courseId]
     );
   };
 
+  // Chọn tất cả hoặc bỏ chọn tất cả khóa học trong giỏ.
   const handleToggleAll = () => {
     setCheckedOut(false);
+    setActionError('');
     setSelectedIds(allSelected ? [] : cartItems.map((item) => item.id));
   };
 
-  const handleRemoveItem = (courseId) => {
+  // Gọi API xóa một khóa học khỏi giỏ hàng và cập nhật lại state.
+  const handleRemoveItem = async (courseId) => {
+    if (removingId !== null || checkingOut) return;
     setCheckedOut(false);
-    setCartItems((prev) => prev.filter((item) => item.id !== courseId));
-    setSelectedIds((prev) => prev.filter((id) => id !== courseId));
+    setActionError('');
+    setRemovingId(courseId);
+
+    try {
+      await removeCartItem(courseId);
+      setCartItems((prev) => prev.filter((item) => item.id !== courseId));
+      setSelectedIds((prev) => prev.filter((id) => id !== courseId));
+    } catch (err) {
+      if (err.response?.status === 401) {
+        navigate('/signin', { replace: true });
+      } else {
+        setActionError(
+          err.response?.data?.message || 'Không thể xóa khóa học khỏi giỏ hàng.'
+        );
+      }
+    } finally {
+      setRemovingId(null);
+    }
   };
 
-  const handleCheckout = () => {
-    if (selectedItems.length === 0) return;
-    setCheckedOut(true);
-    setCartItems((prev) => prev.filter((item) => !selectedIds.includes(item.id)));
-    setSelectedIds([]);
+  // Gọi API thanh toán cho các khóa học đã chọn và loại bỏ chúng khỏi danh sách hiển thị.
+  const handleCheckout = async () => {
+    if (selectedItems.length === 0 || checkingOut) return;
+    setCheckedOut(false);
+    setActionError('');
+    setCheckingOut(true);
+
+    // Mảng ID các khóa học gửi lên API thanh toán.
+    const paidIds = selectedItems.map((item) => item.id);
+    try {
+      await checkoutCart(paidIds);
+      setCheckedOut(true);
+      setCartItems((prev) => prev.filter((item) => !paidIds.includes(item.id)));
+      setSelectedIds([]);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        navigate('/signin', { replace: true });
+      } else {
+        setActionError(
+          err.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.'
+        );
+      }
+    } finally {
+      setCheckingOut(false);
+    }
   };
 
   return (
@@ -49,6 +169,15 @@ export default function CartPage() {
           {cartItems.length} khóa học trong giỏ hàng
         </p>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700"
+        >
+          {actionError}
+        </div>
+      )}
 
       {checkedOut && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">
@@ -97,6 +226,7 @@ export default function CartPage() {
 
             {cartItems.map((course) => {
               const isSelected = selectedIds.includes(course.id);
+              const isRemoving = removingId === course.id;
 
               return (
                 <div
@@ -117,34 +247,46 @@ export default function CartPage() {
 
                       <Link
                         to={`/courses/${course.id}`}
-                        className="block flex-1 shrink-0 sm:w-40 sm:flex-none"
+                        className="block h-32 flex-1 shrink-0 overflow-hidden rounded-lg bg-blue-900 sm:h-24 sm:w-40 sm:flex-none"
                       >
-                        <img
-                          src={course.thumbnail}
-                          alt={course.title}
-                          className="h-32 w-full rounded-lg object-cover sm:h-24 sm:w-40"
-                        />
+                        {course.thumbnail && (
+                          <img
+                            src={course.thumbnail}
+                            alt={course.title}
+                            className="h-full w-full object-cover"
+                          />
+                        )}
                       </Link>
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      <span className="inline-block rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
-                        {course.category}
-                      </span>
+                      {course.category && (
+                        <span className="inline-block rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
+                          {course.category}
+                        </span>
+                      )}
                       <Link
                         to={`/courses/${course.id}`}
                         className="block text-sm font-bold text-zinc-900 hover:text-blue-900"
                       >
                         {course.title}
                       </Link>
-                      <p className="text-xs text-zinc-500">Giảng viên: {course.instructor}</p>
+                      {course.instructor && (
+                        <p className="text-xs text-zinc-500">
+                          Giảng viên: {course.instructor}
+                        </p>
+                      )}
                       <div className="flex items-center gap-2 text-xs text-zinc-500">
                         <span className="flex items-center gap-1 font-semibold text-zinc-800">
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                          {course.rating}
+                          {course.rating !== null ? course.rating : 'Chưa có đánh giá'}
                         </span>
-                        <span>•</span>
-                        <span>{course.duration}</span>
+                        {course.duration && (
+                          <>
+                            <span>•</span>
+                            <span>{course.duration}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -156,10 +298,11 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(course.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                      disabled={isRemoving || checkingOut}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Xóa
+                      {isRemoving ? 'Đang xóa…' : 'Xóa'}
                     </button>
                   </div>
                 </div>
@@ -189,10 +332,12 @@ export default function CartPage() {
             <button
               type="button"
               onClick={handleCheckout}
-              disabled={selectedItems.length === 0}
+              disabled={selectedItems.length === 0 || checkingOut}
               className="mt-5 w-full cursor-pointer rounded-lg bg-blue-900 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Thanh toán ({selectedItems.length})
+              {checkingOut
+                ? 'Đang thanh toán…'
+                : `Thanh toán (${selectedItems.length})`}
             </button>
 
             <Link
@@ -206,4 +351,6 @@ export default function CartPage() {
       )}
     </section>
   );
-}
+};
+
+export default CartPage;

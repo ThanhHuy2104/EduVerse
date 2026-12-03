@@ -96,14 +96,15 @@ export const createLesson = async (sectionId, lessonData) => {
 };
 
 // Truy vấn video bài giảng thuộc khóa học công khai.
-export const getLessonVideo = async (lessonId) => {
+export const getLessonVideo = async (userId, lessonId) => {
   const [result] = await pool.query(
-    `SELECT l.video_url, s.course_id
+    `SELECT l.video_url, s.course_id, e.id AS enrollment_id
     FROM lessons AS l
     JOIN sections AS s ON s.id = l.section_id
     JOIN courses AS c ON c.id = s.course_id
+    LEFT JOIN enrollments AS e ON e.course_id = c.id AND e.user_id = ?
     WHERE l.id = ? AND c.status = 'APPROVED'`,
-    [lessonId],
+    [userId, lessonId],
   );
   return result[0];
 };

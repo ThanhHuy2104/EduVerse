@@ -6,14 +6,14 @@ import {
   RATING_OPTIONS,
 } from '../data/sampleCourses.js';
 
-function FilterSection({ title, open, setOpen, children }) {
+const FilterSection = ({ title, open, setOpen, children }) => {
   const active = open === title;
   const container = useRef(null);
   const trigger = useRef(null);
 
   useEffect(() => {
     if (!active) return;
-    function dismiss(event) {
+    const dismiss = (event) => {
       if (!container.current.contains(event.target)) setOpen(null);
     }
     document.addEventListener('pointerdown', dismiss);
@@ -50,12 +50,12 @@ function FilterSection({ title, open, setOpen, children }) {
   );
 }
 
-export default function CourseFilterBar({
+const CourseFilterBar = ({
   courses,
   filters,
   onToggleArrayFilter,
   onChangeFilter,
-}) {
+}) => {
   const [open, setOpen] = useState(null);
   const categories = Array.from(new Set(courses.map((c) => c.category)));
 
@@ -165,4 +165,6 @@ export default function CourseFilterBar({
       )}
     </div>
   );
-}
+};
+
+export default CourseFilterBar;

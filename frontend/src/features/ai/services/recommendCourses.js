@@ -8,7 +8,7 @@ const CATEGORY_KEYWORDS = [
   { category: 'AI & Data', keywords: ['ai', 'gemini', 'llm', 'data', 'chatbot'] },
 ];
 
-function extractCategory(text) {
+const extractCategory = (text) => {
   for (const item of CATEGORY_KEYWORDS) {
     if (item.keywords.some((kw) => text.includes(kw))) {
       return item.category;
@@ -17,7 +17,7 @@ function extractCategory(text) {
   return null;
 }
 
-function extractMaxPrice(text) {
+const extractMaxPrice = (text) => {
   if (text.includes('miễn phí') || text.includes('free')) {
     return 0;
   }
@@ -40,7 +40,7 @@ function extractMaxPrice(text) {
   return null;
 }
 
-function extractMinRating(text) {
+const extractMinRating = (text) => {
   const starMatch = text.match(/(\d+(?:[.,]\d+)?)\s*sao/);
   if (starMatch) {
     return Number(starMatch[1].replace(',', '.'));
@@ -48,7 +48,7 @@ function extractMinRating(text) {
   return 0;
 }
 
-function toPriceBucket(maxPrice) {
+const toPriceBucket = (maxPrice) => {
   if (maxPrice === null) return null;
   if (maxPrice <= 200000) return '0-200k';
   if (maxPrice <= 500000) return '200k-500k';
@@ -56,7 +56,7 @@ function toPriceBucket(maxPrice) {
   return '1m+';
 }
 
-export function recommendCoursesFromPrompt(prompt) {
+export const recommendCoursesFromPrompt = (prompt) => {
   const normalized = prompt.trim().toLowerCase();
   const category = extractCategory(normalized);
   const maxPrice = extractMaxPrice(normalized);

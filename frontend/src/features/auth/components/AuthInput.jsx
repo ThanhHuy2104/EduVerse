@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-export default function AuthInput({
+const AuthInput = ({
   id,
   label,
   type = 'text',
@@ -10,7 +10,7 @@ export default function AuthInput({
   placeholder,
   icon: Icon,
   autoComplete,
-}) {
+}) => {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === 'password';
   const inputType = isPassword && showPassword ? 'text' : type;
@@ -48,4 +48,6 @@ export default function AuthInput({
       </div>
     </div>
   );
-}
+};
+
+export default AuthInput;

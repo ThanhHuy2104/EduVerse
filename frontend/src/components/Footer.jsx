@@ -1,6 +1,6 @@
 import React from 'react'
 import { GraduationCap, Mail } from 'lucide-react'
-export default function Footer() {
+const Footer = () => {
 
   return (
     <footer className="border-t border-zinc-800 bg-zinc-950 text-zinc-400">
@@ -30,3 +30,5 @@ export default function Footer() {
     </footer>
   )
 }
+
+export default Footer

@@ -39,7 +39,7 @@ const STATUS_BADGE = {
   REJECTED: { label: 'Từ chối', className: 'bg-red-50 text-red-700 border-red-200' },
 };
 
-export default function AdminPage() {
+const AdminPage = () => {
   const [courses, setCourses] = useState(INITIAL_ADMIN_COURSES);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -295,4 +295,6 @@ export default function AdminPage() {
       </div>
     </div>
   );
-}
+};
+
+export default AdminPage;

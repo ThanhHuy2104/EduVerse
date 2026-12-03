@@ -1,6 +1,6 @@
 import api from '../../../services/api.js';
 
-export async function getMyProfile(signal) {
+export const getMyProfile = async (signal) => {
   const response = await api.get('/user/me', { signal });
   return response.data.data;
 }

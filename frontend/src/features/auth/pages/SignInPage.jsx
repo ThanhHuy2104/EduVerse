@@ -5,7 +5,7 @@ import AuthInput from "../components/AuthInput.jsx";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
 
-export default function SignInPage() {
+const SignInPage = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -73,4 +73,6 @@ export default function SignInPage() {
       />
     </AuthFormCard>
   );
-}
+};
+
+export default SignInPage;

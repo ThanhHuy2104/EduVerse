@@ -16,7 +16,7 @@ const QUICK_PROMPTS = [
   'Khóa học SQL miễn phí',
 ];
 
-export default function AiChatbot() {
+const AiChatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
@@ -192,4 +192,6 @@ export default function AiChatbot() {
       </form>
     </div>
   );
-}
+};
+
+export default AiChatbot;

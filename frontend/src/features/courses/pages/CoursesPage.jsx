@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
-import CourseCard from '../../../components/CourseCard.jsx';
+import CourseCard from '../components/CourseCard.jsx';
 import CourseFilterBar from '../components/CourseFilterBar.jsx';
 import { DURATION_OPTIONS, PRICE_OPTIONS } from '../data/sampleCourses.js';
 import { getCourses } from '../services/course.service.js';
@@ -13,7 +13,7 @@ import {
   filterAndSortCourses,
 } from '../../../utils/courseFilters.js';
 
-export default function CoursesPage({ showFilters = true, limit }) {
+const CoursesPage = ({ showFilters = true, limit }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
@@ -213,4 +213,6 @@ export default function CoursesPage({ showFilters = true, limit }) {
       )}
     </section>
   );
-}
+};
+
+export default CoursesPage;

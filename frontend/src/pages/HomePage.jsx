@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Flame } from 'lucide-react'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
 
-export default function HomePage() {
+const HomePage = () => {
   return (
     <>
       <section className="relative left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 w-screen bg-blue-900 py-12 text-white">
@@ -81,3 +81,5 @@ export default function HomePage() {
     </>
   )
 }
+
+export default HomePage

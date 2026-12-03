@@ -13,7 +13,7 @@ export const SORT_OPTIONS = [
   { value: 'price-desc', label: 'Giá: Cao đến thấp' },
 ];
 
-function matchesPrice(price, selectedRange) {
+const matchesPrice = (price, selectedRange) => {
   if (selectedRange === '0-200k') return price >= 0 && price <= 200000;
   if (selectedRange === '200k-500k') return price > 200000 && price <= 500000;
   if (selectedRange === '500k-1m') return price > 500000 && price <= 1000000;
@@ -21,7 +21,7 @@ function matchesPrice(price, selectedRange) {
   return true;
 }
 
-function matchesDuration(hours, selectedDurations) {
+const matchesDuration = (hours, selectedDurations) => {
   if (selectedDurations.length === 0) return true;
   return selectedDurations.some((bucket) => {
     if (bucket === 'short') return hours < 10;
@@ -31,7 +31,7 @@ function matchesDuration(hours, selectedDurations) {
   });
 }
 
-export function buildFiltersFromParams(searchParams) {
+export const buildFiltersFromParams = (searchParams) => {
   const category = searchParams.get('category');
   const minRating = Number(searchParams.get('minRating')) || 0;
   const price = searchParams.get('price') || 'all';
@@ -44,7 +44,7 @@ export function buildFiltersFromParams(searchParams) {
   };
 }
 
-export function filterAndSortCourses(courses, filters, searchQuery = '') {
+export const filterAndSortCourses = (courses, filters, searchQuery = '') => {
   const keyword = searchQuery.toLowerCase();
 
   const matched = courses.filter((course) => {

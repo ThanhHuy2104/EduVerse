@@ -4,7 +4,7 @@ import Footer from "./components/Footer.jsx";
 import AppRoutes from "./routes/AppRoutes.jsx";
 import AiChatbot from "./features/ai/components/AiChatbot.jsx";
 
-export default function App() {
+const App = () => {
   const { pathname } = useLocation();
   const isAdminRoute = pathname.startsWith("/admin");
   const hideChatbot =
@@ -25,4 +25,6 @@ export default function App() {
       {!hideChatbot && <AiChatbot />}
     </div>
   );
-}
+};
+
+export default App;

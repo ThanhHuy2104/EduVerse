@@ -112,7 +112,7 @@ export const getLessonVideo = async (req, res, next) => {
                 .status(400)
                 .json({ status: 'fail', message: 'ID bài giảng không hợp lệ.' });
         }
-        const lessonVideo = await courseService.getLessonVideo(lessonId);
+        const lessonVideo = await courseService.getLessonVideo(req.userId, lessonId);
         res.json({ status: 'success', data: { video_url: lessonVideo.video_url, course_id: lessonVideo.course_id } });
     } catch (error) {
         next(error);

@@ -19,7 +19,7 @@ import {
 import { getCourseById, getLessonVideo } from '../services/course.service.js';
 
 let youtubeApi;
-function loadYouTubeApi() {
+const loadYouTubeApi = () => {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (!youtubeApi) {
     youtubeApi = new Promise((resolve, reject) => {
@@ -37,12 +37,12 @@ function loadYouTubeApi() {
   return youtubeApi;
 }
 
-function formatTime(seconds) {
+const formatTime = (seconds) => {
   const total = Math.floor(Number.isFinite(seconds) ? seconds : 0);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function PlaybackControls({ ready, playing, elapsed, duration, onToggle, onSeek }) {
+const PlaybackControls = ({ ready, playing, elapsed, duration, onToggle, onSeek }) => {
   const canSeek = ready && Number.isFinite(duration) && duration > 0;
   const buttonClass = 'rounded p-2 hover:bg-zinc-800 disabled:opacity-40';
   const playLabel = playing ? 'Tạm dừng' : 'Phát video';
@@ -65,7 +65,7 @@ function PlaybackControls({ ready, playing, elapsed, duration, onToggle, onSeek 
   );
 }
 
-function YouTubeVideo({ id, start, title }) {
+const YouTubeVideo = ({ id, start, title }) => {
   const container = useRef(null);
   const player = useRef(null);
   const [ready, setReady] = useState(false);
@@ -75,7 +75,7 @@ function YouTubeVideo({ id, start, title }) {
   useEffect(() => {
     let active = true;
     let timer;
-    function syncTime(video) {
+    const syncTime = (video) => {
       setElapsed(video.getCurrentTime() || 0);
       setDuration(video.getDuration() || 0);
     }
@@ -124,7 +124,7 @@ function YouTubeVideo({ id, start, title }) {
   );
 }
 
-function LessonVideo({ source, title }) {
+const LessonVideo = ({ source, title }) => {
   const video = useRef(null);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -161,7 +161,7 @@ function LessonVideo({ source, title }) {
   );
 }
 
-export default function LessonPage() {
+const LessonPage = () => {
   const { lessonId } = useParams();
   const [course, setCourse] = useState(null);
   const [video, setVideo] = useState(null);
@@ -169,7 +169,7 @@ export default function LessonPage() {
 
   useEffect(() => {
     let active = true;
-    async function loadLesson() {
+    const loadLesson = async () => {
       try {
         const media = await getLessonVideo(lessonId);
         if (!active) return;
@@ -188,12 +188,18 @@ export default function LessonPage() {
   }, [lessonId]);
 
   if (error?.lessonId === lessonId) {
+    const needsSignIn = error.status === 401;
+    const messages = {
+      400: 'Không tìm thấy bài học.',
+      401: 'Vui lòng đăng nhập để xem bài học.',
+      403: 'Bạn cần đăng ký khóa học này để xem video.',
+      404: 'Không tìm thấy bài học.',
+    };
     return (
       <div className="space-y-3">
-        <p role="alert">{[400, 404].includes(error.status)
-          ? 'Không tìm thấy bài học.' : 'Không thể tải bài học. Vui lòng thử lại.'}</p>
-        <Link className="text-blue-900 underline" to="/courses">
-          Quay lại danh sách khóa học
+        <p role="alert">{messages[error.status] ?? 'Không thể tải bài học. Vui lòng thử lại.'}</p>
+        <Link className="text-blue-900 underline" to={needsSignIn ? '/signin' : '/courses'}>
+          {needsSignIn ? 'Đăng nhập' : 'Quay lại danh sách khóa học'}
         </Link>
       </div>
     );
@@ -207,7 +213,7 @@ export default function LessonPage() {
     source={video?.lessonId === lessonId ? video.source : null} />;
 }
 
-function CoursePlayer({ course, lessons, currentIndex, source }) {
+const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
   const navigate = useNavigate();
   const currentLesson = lessons[currentIndex];
   const [completedIds, setCompletedIds] = useState([]);
@@ -430,4 +436,6 @@ function CoursePlayer({ course, lessons, currentIndex, source }) {
       </div>
     </section>
   );
-}
+};
+
+export default LessonPage;

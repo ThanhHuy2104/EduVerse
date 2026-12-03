@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
 
-export default function AuthFormCard({
+const AuthFormCard = ({
   title,
   subtitle,
   submitLabel,
@@ -12,7 +12,7 @@ export default function AuthFormCard({
   footerLinkText,
   footerLinkTo,
   children,
-}) {
+}) => {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-md items-center justify-center py-6">
       <div className="w-full rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
@@ -51,4 +51,6 @@ export default function AuthFormCard({
       </div>
     </div>
   );
-}
+};
+
+export default AuthFormCard;

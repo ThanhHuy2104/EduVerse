@@ -35,7 +35,7 @@ router.post('/:courseId/sections', protectedAuth, courseOwnerOrAdmin, validate(c
 router.post('/sections/:sectionId/lessons', protectedAuth, courseOwnerOrAdmin, validate(createLessonSchema), courseController.createLesson);
 
 // Xem video của khóa học đã duyệt. Quyền: công khai.
-router.get('/lessons/:lessonId/video', courseController.getLessonVideo);
+router.get('/lessons/:lessonId/video', protectedAuth, courseController.getLessonVideo);
 
 export default router;
 
