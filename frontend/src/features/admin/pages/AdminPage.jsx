@@ -1,30 +1,19 @@
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import {
   BookOpen,
   CheckCircle2,
   Clock,
   GraduationCap,
+  LogOut,
   Search,
   ShieldCheck,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import { formatVND } from '../../../data/mockData.js';
-import { sampleCourses } from '../../courses/data/sampleCourses.js';
-
-const INITIAL_STATUS_BY_ID = {
-  1: 'APPROVED',
-  2: 'APPROVED',
-  3: 'PENDING',
-  4: 'PENDING',
-  5: 'APPROVED',
-  6: 'REJECTED',
-};
-
-const INITIAL_ADMIN_COURSES = sampleCourses.map((course) => ({
-  ...course,
-  status: INITIAL_STATUS_BY_ID[course.id] || 'PENDING',
-}));
+import { approveCourse, deleteCourse, getAdminCourses, rejectCourse } from '../../courses/services/course.service.js';
 
 const STATUS_TABS = [
   { value: 'ALL', label: 'Tất cả' },
@@ -40,10 +29,43 @@ const STATUS_BADGE = {
 };
 
 const AdminPage = () => {
-  const [courses, setCourses] = useState(INITIAL_ADMIN_COURSES);
+  const navigate = useNavigate();
+  const { Logout } = useContext(AuthContext);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [courses, setCourses] = useState([]);
+  const [listStatus, setListStatus] = useState('loading');
+  const [busyId, setBusyId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadCourses() {
+      try {
+        const data = await getAdminCourses(controller.signal);
+        if (controller.signal.aborted) return;
+        setCourses(data);
+        setListStatus('ready');
+      } catch {
+        if (!controller.signal.aborted) setListStatus('error');
+      }
+    }
+    loadCourses();
+    return () => controller.abort();
+  }, []);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await Logout();
+    } catch {
+      window.alert('Chưa thể xác nhận đăng xuất với máy chủ.');
+    } finally {
+      navigate('/signin', { replace: true });
+    }
+  };
 
   const pendingCount = courses.filter((c) => c.status === 'PENDING').length;
   const approvedCount = courses.filter((c) => c.status === 'APPROVED').length;
@@ -64,7 +86,17 @@ const AdminPage = () => {
     return true;
   });
 
-  const handleUpdateStatus = (courseId, nextStatus) => {
+  const handleUpdateStatus = async (courseId, nextStatus) => {
+    setBusyId(courseId);
+    try {
+      if (nextStatus === 'APPROVED') await approveCourse(courseId);
+      else await rejectCourse(courseId);
+    } catch (error) {
+      setNotice(error.response?.data?.message || 'Cập nhật trạng thái thất bại.');
+      return;
+    } finally {
+      setBusyId(null);
+    }
     const target = courses.find((c) => c.id === courseId);
     setCourses((prev) =>
       prev.map((c) => (c.id === courseId ? { ...c, status: nextStatus } : c))
@@ -75,11 +107,17 @@ const AdminPage = () => {
     }
   };
 
-  const handleDeleteCourse = (courseId) => {
-    const target = courses.find((c) => c.id === courseId);
-    setCourses((prev) => prev.filter((c) => c.id !== courseId));
-    if (target) {
-      setNotice(`Đã xóa khóa học "${target.title}".`);
+  const handleDeleteCourse = async (course) => {
+    if (!window.confirm(`Xóa vĩnh viễn khóa học "${course.title}"? Các bài học và quyền truy cập của học viên cũng sẽ bị xóa.`)) return;
+    setBusyId(course.id);
+    try {
+      await deleteCourse(course.id);
+      setCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setNotice(`Đã xóa khóa học "${course.title}".`);
+    } catch (error) {
+      setNotice(error.response?.data?.message || 'Xóa khóa học thất bại.');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -123,9 +161,16 @@ const AdminPage = () => {
               Duyệt & Quản lý khóa học
             </h1>
           </div>
-          <span className="text-xs font-medium text-zinc-500">
-            Tổng: <strong className="text-zinc-900">{courses.length}</strong> khóa học
-          </span>
+          <div className="flex shrink-0 items-center gap-4">
+            <span className="hidden text-xs font-medium text-zinc-500 sm:inline">
+              Tổng: <strong className="text-zinc-900">{courses.length}</strong> khóa học
+            </span>
+            <button type="button" onClick={handleLogout} disabled={loggingOut}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50">
+              <LogOut className="h-4 w-4" />
+              {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-5 sm:p-8">
@@ -207,14 +252,18 @@ const AdminPage = () => {
 
           {/* Danh sách khóa học cần quản lý */}
           <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-            {filteredCourses.length === 0 ? (
+            {listStatus !== 'ready' ? (
+              <p className="p-10 text-center text-sm" role="status">
+                {listStatus === 'loading' ? 'Đang tải khóa học…' : 'Không thể tải khóa học. Vui lòng tải lại trang.'}
+              </p>
+            ) : filteredCourses.length === 0 ? (
               <div className="p-10 text-center text-sm text-zinc-500">
                 Không có khóa học nào phù hợp.
               </div>
             ) : (
               <div className="divide-y divide-zinc-200">
                 {filteredCourses.map((course) => {
-                  const badge = STATUS_BADGE[course.status];
+                  const badge = STATUS_BADGE[course.status] || { label: course.status || 'Chưa có trạng thái', className: 'bg-zinc-50' };
 
                   return (
                     <div
@@ -223,7 +272,7 @@ const AdminPage = () => {
                     >
                       <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
                         <img
-                          src={course.thumbnail}
+                          src={course.thumbnail_url || undefined}
                           alt={course.title}
                           className="h-32 w-full shrink-0 rounded-lg object-cover sm:h-20 sm:w-36"
                         />
@@ -245,7 +294,7 @@ const AdminPage = () => {
                             <span>Giảng viên: {course.instructor}</span>
                             <span>•</span>
                             <span className="font-bold text-zinc-900">
-                              {course.price === 0 ? 'Miễn phí' : formatVND(course.price)}
+                              {Number(course.price) === 0 ? 'Miễn phí' : formatVND(course.price)}
                             </span>
                             <span>•</span>
                             <span>{course.totalLessons} bài giảng</span>
@@ -258,6 +307,7 @@ const AdminPage = () => {
                           <button
                             type="button"
                             onClick={() => handleUpdateStatus(course.id, 'APPROVED')}
+                            disabled={busyId !== null}
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -269,6 +319,7 @@ const AdminPage = () => {
                           <button
                             type="button"
                             onClick={() => handleUpdateStatus(course.id, 'REJECTED')}
+                            disabled={busyId !== null}
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                           >
                             <XCircle className="h-3.5 w-3.5" />
@@ -278,7 +329,8 @@ const AdminPage = () => {
 
                         <button
                           type="button"
-                          onClick={() => handleDeleteCourse(course.id)}
+                          onClick={() => handleDeleteCourse(course)}
+                          disabled={busyId !== null}
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

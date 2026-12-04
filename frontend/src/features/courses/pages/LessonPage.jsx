@@ -18,25 +18,6 @@ import {
 
 import { getCourseById, getLessonVideo } from '../services/course.service.js';
 
-let youtubeApi;
-const loadYouTubeApi = () => {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!youtubeApi) {
-    youtubeApi = new Promise((resolve, reject) => {
-      window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-      const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.onerror = () => {
-        youtubeApi = undefined;
-        script.remove();
-        reject(new Error('Không thể tải trình phát YouTube.'));
-      };
-      document.head.append(script);
-    });
-  }
-  return youtubeApi;
-}
-
 const formatTime = (seconds) => {
   const total = Math.floor(Number.isFinite(seconds) ? seconds : 0);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
@@ -86,8 +67,10 @@ const YouTubeVideo = ({ id, start, title }) => {
     frame.allowFullscreen = true;
     frame.src = `https://www.youtube.com/embed/${id}?controls=1&enablejsapi=1&start=${start}&origin=${encodeURIComponent(window.location.origin)}`;
     container.current.append(frame);
-    loadYouTubeApi().then((YT) => {
-      if (active) player.current = new YT.Player(frame, {
+    function initializePlayer() {
+      if (!active || player.current) return;
+      const YT = window.YT;
+      player.current = new YT.Player(frame, {
         events: {
           onReady({ target }) {
             if (!active) return;
@@ -104,9 +87,23 @@ const YouTubeVideo = ({ id, start, title }) => {
           },
         },
       });
-    }).catch(() => { /* The embedded player still provides its own seek bar. */ });
+    }
+    if (window.YT?.Player) {
+      initializePlayer();
+    } else {
+      window.addEventListener('youtube-api-ready', initializePlayer);
+      const src = 'https://www.youtube.com/iframe_api';
+      if (!document.querySelector(`script[src="${src}"]`)) {
+        window.onYouTubeIframeAPIReady = () => window.dispatchEvent(new Event('youtube-api-ready'));
+        const script = document.createElement('script');
+        script.src = src;
+        script.onerror = () => script.remove();
+        document.head.append(script);
+      }
+    }
     return () => {
       active = false;
+      window.removeEventListener('youtube-api-ready', initializePlayer);
       clearInterval(timer);
       player.current?.destroy();
       player.current = null;
@@ -140,6 +137,18 @@ const LessonVideo = ({ source, title }) => {
     return <p role="alert" className="p-6">Đường dẫn video không hợp lệ.</p>;
   }
 
+  async function togglePlayback() {
+    if (playing) {
+      video.current.pause();
+      return;
+    }
+    try {
+      await video.current.play();
+    } catch {
+      setPlaying(false);
+    }
+  }
+
   const host = url.hostname.replace(/^www\./, '');
   if (['youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) {
     const id = url.searchParams.get('v') || url.pathname.split('/').filter(Boolean).pop();
@@ -155,7 +164,7 @@ const LessonVideo = ({ source, title }) => {
         onTimeUpdate={(event) => setElapsed(event.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       <PlaybackControls ready={ready} playing={playing} elapsed={elapsed} duration={duration}
-        onToggle={() => playing ? video.current.pause() : video.current.play().catch(() => setPlaying(false))}
+        onToggle={togglePlayback}
         onSeek={(time) => { video.current.currentTime = time; setElapsed(time); }} />
     </>
   );

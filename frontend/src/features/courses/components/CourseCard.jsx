@@ -1,10 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
 import { formatVND } from "../../../data/mockData.js";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 
-const CourseCard = ({ course }) => {
+const CourseCard = ({ course, purchased, firstLessonId }) => {
   const navigate = useNavigate();
 
   const handleOpenDetail = () => {
@@ -59,6 +59,7 @@ const CourseCard = ({ course }) => {
           <span className="text-sm font-bold text-zinc-950">
             {Number(course.price) === 0 ? "Miễn phí" : formatVND(course.price)}
           </span>
+          {purchased === false ? (
           <div
             className="flex items-center gap-2"
             onClick={(e) => e.stopPropagation()}
@@ -72,6 +73,16 @@ const CourseCard = ({ course }) => {
               className="cursor-pointer rounded-xl border border-blue-900 px-3 py-1.5 text-[10px] font-semibold text-blue-900 hover:bg-blue-50 disabled:opacity-50"
             />
           </div>
+          ) : purchased && firstLessonId ? (
+            <Link to={`/lessons/${firstLessonId}`} onClick={(event) => event.stopPropagation()}
+              className="rounded-xl bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800">
+              Vào học
+            </Link>
+          ) : (
+            <span className="text-xs font-semibold text-blue-900">
+              {purchased ? "Chưa có bài học" : "Xem chi tiết"}
+            </span>
+          )}
         </div>
       </div>
     </div>

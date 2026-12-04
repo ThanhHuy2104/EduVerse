@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,19 +10,50 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { formatVND } from "../../../data/mockData";
-import { getCourseById } from "../services/course.service.js";
+import { getCourseAccess, getCourseById, submitCourseReview } from "../services/course.service.js";
+import { AuthContext } from "../../../contexts/AuthContext.jsx";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 
 const CourseDetailPage = () => {
   const { courseId } = useParams();
-  return <CourseDetail key={courseId} courseId={courseId} />;
+  const { accessToken } = useContext(AuthContext);
+  return <CourseDetail key={`${courseId}-${accessToken || "guest"}`} courseId={courseId} signedIn={!!accessToken} />;
 };
 
-const CourseDetail = ({ courseId }) => {
+const CourseDetail = ({ courseId, signedIn }) => {
   const [course, setCourse] = useState(null);
   const [error, setError] = useState("");
   const [openSectionIds, setOpenSectionIds] = useState([]);
+  const [access, setAccess] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState("");
+
+  async function handleReview(event) {
+    event.preventDefault();
+    if (sending) return;
+    const fields = new FormData(event.currentTarget);
+    setSending(true);
+    setReviewMessage("");
+    try {
+      await submitCourseReview(courseId, {
+        rating: Number(fields.get("rating")),
+        comment: fields.get("comment").trim(),
+      });
+      setAccess((prev) => ({ ...prev, reviewed: true }));
+      setReviewMessage("Đã gửi đánh giá của bạn.");
+      try {
+        setCourse(await getCourseById(courseId));
+      } catch {
+        setReviewMessage("Đã gửi đánh giá. Tải lại trang để xem danh sách mới.");
+      }
+    } catch (err) {
+      if (err.response?.status === 409) setAccess((prev) => ({ ...prev, reviewed: true }));
+      setReviewMessage(err.response?.data?.message || "Không thể gửi đánh giá. Vui lòng thử lại.");
+    } finally {
+      setSending(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -30,8 +61,11 @@ const CourseDetail = ({ courseId }) => {
     const loadCourse = async () => {
       try {
         const result = await getCourseById(courseId);
+        if (!active) return;
+        const viewer = signedIn ? await getCourseAccess(courseId) : null;
         if (active) {
           setCourse(result);
+          setAccess(viewer);
           setOpenSectionIds(
             result.sections.length ? [result.sections[0].id] : [],
           );
@@ -51,7 +85,7 @@ const CourseDetail = ({ courseId }) => {
     return () => {
       active = false;
     };
-  }, [courseId]);
+  }, [courseId, signedIn]);
 
   if (error)
     return (
@@ -65,6 +99,7 @@ const CourseDetail = ({ courseId }) => {
   if (!course) return <p role="status">Đang tải thông tin khóa học…</p>;
 
   const { sections, reviews } = course;
+  const firstLesson = sections.find((section) => section.lessons?.length)?.lessons[0];
   const rating = reviews.length
     ? (
         reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
@@ -197,6 +232,23 @@ const CourseDetail = ({ courseId }) => {
             <h2 className="text-lg font-bold text-zinc-900 mb-4">
               Đánh giá của học viên ({reviews.length})
             </h2>
+            {access?.purchased && !access.isAuthor && !access.reviewed && (
+              <form onSubmit={handleReview} className="mb-6 space-y-3">
+                <label className="block text-sm font-medium">Điểm của bạn
+                  <select name="rating" defaultValue="" required className="ml-3 rounded border px-2 py-1">
+                    <option value="" disabled>Chọn số sao</option>
+                    {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} sao</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm font-medium">Nhận xét (tùy chọn)
+                  <textarea name="comment" rows={3} className="mt-1 block w-full rounded border p-2" />
+                </label>
+                <button disabled={sending} className="rounded bg-blue-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  {sending ? "Đang gửi…" : "Gửi đánh giá"}
+                </button>
+              </form>
+            )}
+            {reviewMessage && <p role="status" className="mb-4 text-sm">{reviewMessage}</p>}
             <div className="space-y-4">
               {reviews.length === 0 && (
                 <p className="text-sm text-zinc-500">
@@ -252,6 +304,15 @@ const CourseDetail = ({ courseId }) => {
               </p>
 
               <div className="mt-5 space-y-3">
+                {access?.isAuthor ? <p className="text-sm font-semibold">Bạn là giảng viên của khóa học này.</p>
+                  : access?.purchased ? (
+                    firstLesson ? (
+                      <Link to={`/lessons/${firstLesson.id}`} className="block w-full rounded bg-blue-900 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
+                        Vào học
+                      </Link>
+                    ) : <p className="text-sm font-semibold">Chưa có bài học</p>
+                  )
+                  : <>
                 <BuyCourseButton
                   courseId={course.id}
                   className="w-full rounded bg-blue-900 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
@@ -262,6 +323,7 @@ const CourseDetail = ({ courseId }) => {
                 >
                   <ShoppingCart className="w-4 h-4" />
                 </AddToCartButton>
+                  </>}
               </div>
 
               <ul className="mt-6 space-y-2 text-xs text-zinc-600 border-t border-zinc-100 pt-4">

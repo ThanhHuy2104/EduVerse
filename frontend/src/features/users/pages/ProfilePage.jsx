@@ -118,7 +118,7 @@ const ProfilePage = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-zinc-900 group-hover:text-blue-900">
-                  Khóa học của bạn
+                  Khóa học tôi đăng bán
                 </h3>
                 <p className="text-xs text-zinc-500">
                   {profile.publishedCount} khóa học đang đăng bán

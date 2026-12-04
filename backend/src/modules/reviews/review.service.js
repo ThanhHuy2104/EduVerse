@@ -7,7 +7,9 @@ export const getCourseReviews = async (courseId) => {
 
 export const createReview = async (userId, courseId, reviewData) => {
     try {
-        return await reviewRepository.createReview(userId, courseId, reviewData);
+        const id = await reviewRepository.createReview(userId, courseId, reviewData);
+        if (!id) throw new AppError('Chỉ học viên đã mua khóa học mới được đánh giá.', 403);
+        return id;
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
             throw new AppError('Bạn đã đánh giá khóa học này rồi.', 409);

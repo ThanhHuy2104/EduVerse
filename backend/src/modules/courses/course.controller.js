@@ -1,4 +1,72 @@
 import * as courseService from './course.service.js';
+import { AppError } from '../../utils/appError.util.js';
+
+function parseCourseId(value) {
+    const id = Number(value);
+    if (!Number.isSafeInteger(id) || id < 1) throw new AppError('ID khóa học không hợp lệ.', 400);
+    return id;
+}
+
+export const getAdminCourses = async (req, res, next) => {
+    try {
+        res.json({ status: 'success', data: await courseService.getAdminCourses() });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getEditableCourse = async (req, res, next) => {
+    try {
+        const course = await courseService.getEditableCourse(parseCourseId(req.params.courseId));
+        res.json({ status: 'success', data: course });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getCourseAccess = async (req, res, next) => {
+    try {
+        const access = await courseService.getCourseAccess(parseCourseId(req.params.courseId), req.userId);
+        res.json({ status: 'success', data: access });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getCategories = async (req, res, next) => {
+    try {
+        res.json({ status: 'success', data: await courseService.getCategories() });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteCourse = async (req, res, next) => {
+    try {
+        await courseService.deleteCourse(parseCourseId(req.params.courseId));
+        res.sendStatus(204);
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const rejectCourse = async (req, res, next) => {
+    try {
+        await courseService.updateCourse(parseCourseId(req.params.courseId), { status: 'REJECTED' });
+        res.sendStatus(204);
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getAuthoredCourses = async (req, res, next) => {
+    try {
+        const courses = await courseService.getAuthoredCourses(req.userId);
+        res.json({ status: 'success', data: courses });
+    } catch (error) {
+        next(error);
+    }
+};
 
 // Lấy danh sách khóa học đã duyệt.
 export const getCourses = async (req, res, next) => {

@@ -1,6 +1,24 @@
 import * as courseRepository from './course.repository.js';
+export const getAuthoredCourses = (authorId) => courseRepository.getAuthoredCourses(authorId);
 import { getCourseReviews } from '../reviews/review.repository.js';
 import { AppError } from '../../utils/appError.util.js';
+export const getCourseAccess = async (courseId, userId) => {
+    const access = await courseRepository.getCourseAccess(courseId, userId);
+    if (!access) throw new AppError('Không tìm thấy khóa học.', 404);
+    return access;
+};
+export const getAdminCourses = () => courseRepository.getAdminCourses();
+export const getEditableCourse = async (courseId) => {
+    const course = await courseRepository.getCourseById(courseId, { approvedOnly: false });
+    if (!course) throw new AppError('Không tìm thấy khóa học.', 404);
+    return course;
+};
+export const getCategories = () => courseRepository.getCategories();
+
+export const deleteCourse = async (courseId) => {
+    const result = await courseRepository.deleteCourse(courseId);
+    if (!result.affectedRows) throw new AppError('Không tìm thấy khóa học.', 404);
+};
 // Lấy danh sách khóa học đã duyệt.
 export const getCourses = async () => {
     return await courseRepository.getCourses();

@@ -25,11 +25,12 @@ const SignInPage = () => {
     setError("");
     setSubmitting(true);
     try {
-      await SignIn({
+      const signedUser = await SignIn({
         email: email.trim(),
         password,
       });
-      navigate("/", { replace: true });
+      const nextPage = signedUser.role === 'ADMIN' ? '/admin' : '/';
+      navigate(nextPage, { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message ||

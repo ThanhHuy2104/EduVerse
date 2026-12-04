@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import CourseCard from '../components/CourseCard.jsx';
 import CourseFilterBar from '../components/CourseFilterBar.jsx';
 import { DURATION_OPTIONS, PRICE_OPTIONS } from '../data/sampleCourses.js';
 import { getCourses } from '../services/course.service.js';
+import { AuthContext } from '../../../contexts/AuthContext.jsx';
+import { getMyCourses } from '../../enrollments/services/enrollment.service.js';
 
 import {
   INITIAL_FILTERS,
@@ -13,7 +15,12 @@ import {
   filterAndSortCourses,
 } from '../../../utils/courseFilters.js';
 
-const CoursesPage = ({ showFilters = true, limit }) => {
+const CoursesPage = (props) => {
+  const { accessToken } = useContext(AuthContext);
+  return <CourseList key={accessToken || 'guest'} signedIn={!!accessToken} {...props} />;
+};
+
+const CourseList = ({ showFilters = true, limit, signedIn }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
@@ -22,14 +29,32 @@ const CoursesPage = ({ showFilters = true, limit }) => {
   const [filters, setFilters] = useState(() => buildFiltersFromParams(searchParams));
   const [courses, setCourses] = useState(null);
   const [loadError, setLoadError] = useState(false);
+  const [purchasedLessons, setPurchasedLessons] = useState(null);
 
   useEffect(() => {
-    let active = true;
-    getCourses()
-      .then((list) => { if (active) setCourses(list); })
-      .catch(() => { if (active) setLoadError(true); });
-    return () => { active = false; };
-  }, []);
+    const controller = new AbortController();
+    async function loadCourses() {
+      try {
+        const list = await getCourses();
+        if (controller.signal.aborted) return;
+        let purchased = [];
+        if (signedIn) {
+          try {
+            purchased = await getMyCourses(controller.signal);
+          } catch {
+            purchased = null;
+          }
+        }
+        if (controller.signal.aborted) return;
+        setPurchasedLessons(purchased && new Map(purchased.map((course) => [course.id, course.firstLessonId])));
+        setCourses(list);
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true);
+      }
+    }
+    loadCourses();
+    return () => controller.abort();
+  }, [signedIn]);
 
   if (paramKey !== prevParamKey) {
     setPrevParamKey(paramKey);
@@ -85,7 +110,7 @@ const CoursesPage = ({ showFilters = true, limit }) => {
     return (
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {filteredCourses.map((course) => (
-          <CourseCard key={course.id} course={course} />
+          <CourseCard key={course.id} course={course} purchased={purchasedLessons?.has(course.id)} firstLessonId={purchasedLessons?.get(course.id)} />
         ))}
       </div>
     );
@@ -207,7 +232,7 @@ const CoursesPage = ({ showFilters = true, limit }) => {
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCourses.map((course) => (
-            <CourseCard key={course.id} course={course} />
+            <CourseCard key={course.id} course={course} purchased={purchasedLessons?.has(course.id)} firstLessonId={purchasedLessons?.get(course.id)} />
           ))}
         </div>
       )}

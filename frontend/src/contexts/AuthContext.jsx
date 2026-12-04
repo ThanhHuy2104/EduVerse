@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }) => {
     setAccessToken(accessToken);
     setUser(signedUser);
 
-    return user;
+    return signedUser;
   };
 
   const Logout = async () => {

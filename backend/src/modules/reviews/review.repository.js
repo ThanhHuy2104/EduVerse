@@ -14,8 +14,11 @@ export const getCourseReviews = async (courseId) => {
 
 export const createReview = async (userId, courseId, {rating, comment}) => {
     const [result] = await pool.execute(
-        `INSERT INTO reviews (user_id, course_id, rating, comment) VALUES (?, ?, ?, ?)`,
-        [userId, courseId, rating, comment ?? null]
+        `INSERT INTO reviews (user_id, course_id, rating, comment)
+         SELECT e.user_id, c.id, ?, ?
+         FROM enrollments e JOIN courses c ON c.id = e.course_id
+         WHERE e.user_id = ? AND c.id = ? AND c.author_id <> e.user_id AND c.status = 'APPROVED'`,
+        [rating, comment ?? null, userId, courseId]
     )
     return result.insertId;
 };

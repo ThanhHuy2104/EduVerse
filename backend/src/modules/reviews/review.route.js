@@ -5,7 +5,6 @@ import { createReviewSchema } from '../../validators/review.schema.js'
 import * as reviewController from './review.controller.js'
 const router = express.Router();
 
-
 router.get('/:courseId', reviewController.getCourseReviews);
 
 router.post('/:courseId', protectedAuth, validate(createReviewSchema), reviewController.createReview);

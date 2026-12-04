@@ -15,6 +15,13 @@ const router = express.Router();
 
 // Lấy danh sách khóa học đã duyệt, hỗ trợ tìm kiếm và lọc danh mục. Quyền: công khai.
 router.get('/', courseController.getCourses);
+router.get('/categories', courseController.getCategories);
+router.get('/mine', protectedAuth, courseController.getAuthoredCourses);
+router.get('/:courseId/edit', protectedAuth, courseOwnerOrAdmin, courseController.getEditableCourse);
+router.get('/:courseId/access', protectedAuth, courseController.getCourseAccess);
+router.get('/admin', protectedAuth, adminRole, courseController.getAdminCourses);
+router.delete('/:courseId', protectedAuth, adminRole, courseController.deleteCourse);
+router.patch('/:courseId/reject', protectedAuth, adminRole, courseController.rejectCourse);
 
 // Xem chi tiết khóa học cùng danh sách chương và bài học. Quyền: công khai.
 router.get('/:courseId', courseController.getCourseById);
