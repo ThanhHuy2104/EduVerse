@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Lock, Mail } from "lucide-react";
+import { toast } from "sonner";
 import AuthFormCard from "../components/AuthFormCard.jsx";
 import AuthInput from "../components/AuthInput.jsx";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
@@ -18,7 +19,9 @@ const SignInPage = () => {
     if (submitting) return;
 
     if (!email.trim() || !password.trim()) {
-      setError("Vui lòng nhập đầy đủ email và mật khẩu.");
+      const msg = "Vui lòng nhập đầy đủ email và mật khẩu.";
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -29,13 +32,15 @@ const SignInPage = () => {
         email: email.trim(),
         password,
       });
+      toast.success("Đăng nhập thành công!");
       const nextPage = signedUser.role === 'ADMIN' ? '/admin' : '/';
       navigate(nextPage, { replace: true });
     } catch (err) {
-      setError(
+      const msg =
         err.response?.data?.message ||
-          "Không thể đăng nhập tài khoản. Vui lòng thử lại.",
-      );
+        "Không thể đăng nhập tài khoản. Vui lòng thử lại.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

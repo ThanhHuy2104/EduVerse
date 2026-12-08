@@ -1,7 +1,8 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './ProtectedRoute.jsx'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
+import ErrorPage from '../pages/ErrorPage.jsx'
 import CourseDetailPage from '../features/courses/pages/CourseDetailPage.jsx'
 import CourseEditorPage from '../features/courses/pages/CourseEditorPage.jsx'
 import CreateCoursePage from '../features/courses/pages/CreateCoursePage.jsx'
@@ -34,7 +35,8 @@ function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminPage />} />
       </Route>
-      <Route path="*" element={<Link className="textlink" to="/">Không tìm thấy trang. Về thư viện</Link>} />
+      <Route path="/error" element={<ErrorPage />} />
+      <Route path="*" element={<ErrorPage type="not-found" />} />
     </Routes>
   )
 }

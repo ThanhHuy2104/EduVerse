@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import ErrorPage from "../pages/ErrorPage.jsx";
 
 function ProtectedRoute({ allowedRoles }) {
   const { user } = useAuth();
@@ -11,7 +12,12 @@ function ProtectedRoute({ allowedRoles }) {
 
   // Không có quyền truy cập
   if (!allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    return (
+      <ErrorPage
+        type="forbidden"
+        description="Tài khoản của bạn không có quyền truy cập vào trang này."
+      />
+    );
   }
 
   return <Outlet />;

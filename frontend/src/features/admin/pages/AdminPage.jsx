@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import {
   BookOpen,
@@ -60,8 +61,9 @@ const AdminPage = () => {
     setLoggingOut(true);
     try {
       await Logout();
+      toast.success('Đã đăng xuất.');
     } catch {
-      window.alert('Chưa thể xác nhận đăng xuất với máy chủ.');
+      toast.warning('Chưa thể xác nhận đăng xuất với máy chủ.');
     } finally {
       navigate('/signin', { replace: true });
     }
@@ -92,7 +94,9 @@ const AdminPage = () => {
       if (nextStatus === 'APPROVED') await approveCourse(courseId);
       else await rejectCourse(courseId);
     } catch (error) {
-      setNotice(error.response?.data?.message || 'Cập nhật trạng thái thất bại.');
+      const msg = error.response?.data?.message || 'Cập nhật trạng thái thất bại.';
+      setNotice(msg);
+      toast.error(msg);
       return;
     } finally {
       setBusyId(null);
@@ -103,7 +107,10 @@ const AdminPage = () => {
     );
     if (target) {
       const actionLabel = nextStatus === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối';
-      setNotice(`${actionLabel} khóa học "${target.title}".`);
+      const msg = `${actionLabel} khóa học "${target.title}".`;
+      setNotice(msg);
+      if (nextStatus === 'APPROVED') toast.success(msg);
+      else toast.warning(msg);
     }
   };
 
@@ -113,9 +120,13 @@ const AdminPage = () => {
     try {
       await deleteCourse(course.id);
       setCourses((prev) => prev.filter((item) => item.id !== course.id));
-      setNotice(`Đã xóa khóa học "${course.title}".`);
+      const msg = `Đã xóa khóa học "${course.title}".`;
+      setNotice(msg);
+      toast.success(msg);
     } catch (error) {
-      setNotice(error.response?.data?.message || 'Xóa khóa học thất bại.');
+      const msg = error.response?.data?.message || 'Xóa khóa học thất bại.';
+      setNotice(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }

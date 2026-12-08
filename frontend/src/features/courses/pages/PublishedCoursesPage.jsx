@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, Eye, Pencil, Plus, Users } from 'lucide-react';
 import { formatVND } from '../../../data/mockData.js';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import { getAuthoredCourses } from '../services/course.service.js';
+import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 const STATUS_LABELS = { ALL: 'Tất cả', APPROVED: 'Đang bán', PENDING: 'Chờ duyệt', REJECTED: 'Từ chối' };
 
@@ -17,6 +18,7 @@ function AuthorCourses() {
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [publishedCourses, setPublishedCourses] = useState(null);
   const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,10 +32,22 @@ function AuthorCourses() {
     }
     loadCourses();
     return () => controller.abort();
-  }, []);
+  }, [reloadCount]);
 
   if (error?.response?.status === 401) return <Navigate to="/signin" replace />;
-  if (error) return <p role="alert">Không thể tải khóa học đã đăng. Vui lòng thử lại.</p>;
+  if (error) {
+    return (
+      <ErrorPage
+        error={error}
+        title="Không thể tải khóa học đã đăng"
+        onRetry={() => {
+          setError(null);
+          setReloadCount((count) => count + 1);
+        }}
+        primaryAction={{ label: 'Quay lại hồ sơ', to: '/profile' }}
+      />
+    );
+  }
   if (!publishedCourses) return <p role="status">Đang tải khóa học đã đăng…</p>;
   const tabs = ['ALL', 'APPROVED', 'PENDING'];
   if (publishedCourses.some(course => course.status === 'REJECTED')) tabs.push('REJECTED');

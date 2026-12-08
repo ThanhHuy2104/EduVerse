@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, User } from 'lucide-react';
+import { toast } from 'sonner';
 import AuthFormCard from '../components/AuthFormCard.jsx';
 import AuthInput from '../components/AuthInput.jsx';
 import { signup } from '../services/auth.service.js';
@@ -19,12 +20,16 @@ const SignUpPage = () => {
     if (submitting) return;
 
     if (!fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
-      setError('Vui lòng nhập đầy đủ họ tên, email và mật khẩu.');
+      const msg = 'Vui lòng nhập đầy đủ họ tên, email và mật khẩu.';
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp.');
+      const msg = 'Mật khẩu xác nhận không khớp.';
+      setError(msg);
+      toast.warning(msg);
       return;
     }
 
@@ -32,9 +37,12 @@ const SignUpPage = () => {
     setSubmitting(true);
     try {
       await signup({ fullName: fullName.trim(), email: email.trim(), password });
+      toast.success('Đăng ký tài khoản thành công!');
       navigate('/signin', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Không thể đăng ký tài khoản. Vui lòng thử lại.');
+      const msg = err.response?.data?.message || 'Không thể đăng ký tài khoản. Vui lòng thử lại.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

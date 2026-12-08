@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { getCourseCategories, getEditableCourse, updateCourse } from '../services/course.service.js'
+import ErrorPage from '../../../pages/ErrorPage.jsx'
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal focus:border-blue-800'
 
@@ -15,6 +17,8 @@ function CourseEditor({ courseId }) {
   const navigate = useNavigate()
   const [course, setCourse] = useState(null)
   const [categories, setCategories] = useState([])
+  const [loadError, setLoadError] = useState(null)
+  const [reloadCount, setReloadCount] = useState(0)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -28,12 +32,12 @@ function CourseEditor({ courseId }) {
         setCategories(options)
         setCourse(data)
       } catch (err) {
-        if (!controller.signal.aborted) setError(err.response?.data?.message || 'Không tải được khóa học.')
+        if (!controller.signal.aborted) setLoadError(err)
       }
     }
     loadEditor()
     return () => controller.abort()
-  }, [courseId])
+  }, [courseId, reloadCount])
 
   async function submit(event) {
     event.preventDefault()
@@ -54,7 +58,9 @@ function CourseEditor({ courseId }) {
     const sections = changedTitles(course.sections, fields, 'section')
     const lessons = changedTitles(course.sections.flatMap((s) => s.lessons), fields, 'lesson')
     if (!values.title || [...sections, ...lessons].some((item) => !item.title)) {
-      setError('Vui lòng nhập đầy đủ tên khóa học, chương và bài học.')
+      const msg = 'Vui lòng nhập đầy đủ tên khóa học, chương và bài học.'
+      setError(msg)
+      toast.warning(msg)
       return
     }
     if (sections.length) changes.sectionTitles = sections
@@ -62,19 +68,61 @@ function CourseEditor({ courseId }) {
     setSaving(true)
     setError('')
     try {
-      if (Object.keys(changes).length) await updateCourse(courseId, changes)
+      if (Object.keys(changes).length) {
+        await updateCourse(courseId, changes)
+        toast.success('Cập nhật khóa học thành công!')
+      } else {
+        toast.warning('Chưa có thay đổi nào để lưu.')
+      }
       navigate('/published-courses', { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || 'Không lưu được thay đổi. Vui lòng thử lại.')
+      const msg = err.response?.data?.message || 'Không lưu được thay đổi. Vui lòng thử lại.'
+      setError(msg)
+      toast.error(msg)
       setSaving(false)
     }
+  }
+
+  if (loadError) {
+    const status = loadError.response?.status
+    if (status === 400 || status === 404) {
+      return (
+        <ErrorPage
+          type="course-not-found"
+          primaryAction={{ label: 'Khóa học tôi đăng bán', to: '/published-courses' }}
+        />
+      )
+    }
+    if (status === 401) {
+      return <ErrorPage type="unauthorized" />
+    }
+    if (status === 403) {
+      return (
+        <ErrorPage
+          type="forbidden"
+          description={loadError.response?.data?.message || 'Bạn không có quyền chỉnh sửa khóa học này.'}
+          primaryAction={{ label: 'Khóa học tôi đăng bán', to: '/published-courses' }}
+        />
+      )
+    }
+    return (
+      <ErrorPage
+        error={loadError}
+        title="Không tải được khóa học"
+        onRetry={() => {
+          setLoadError(null)
+          setReloadCount((count) => count + 1)
+        }}
+        primaryAction={{ label: 'Khóa học tôi đăng bán', to: '/published-courses' }}
+      />
+    )
   }
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
       <Link to="/published-courses" className="text-sm text-blue-900 hover:underline">← Khóa học tôi đăng bán</Link>
       <h1 className="text-3xl font-bold">Chỉnh sửa khóa học</h1>
-      {!course && !error && <p role="status">Đang tải khóa học…</p>}
+      {!course && <p role="status">Đang tải khóa học…</p>}
       {course && <form onSubmit={submit}>
         <fieldset disabled={saving} className="space-y-5 text-sm font-medium">
           <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5">

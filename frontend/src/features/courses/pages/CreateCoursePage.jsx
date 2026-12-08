@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { createCourse, createSection, createLesson, getCourseCategories } from '../services/course.service.js'
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal focus:border-blue-800'
@@ -23,7 +24,11 @@ export default function CreateCoursePage() {
         const rows = await getCourseCategories(controller.signal)
         if (!controller.signal.aborted) setCategories(rows)
       } catch {
-        if (!controller.signal.aborted) setError('Không tải được danh mục. Vui lòng tải lại trang.')
+        if (!controller.signal.aborted) {
+          const msg = 'Không tải được danh mục. Vui lòng tải lại trang.'
+          setError(msg)
+          toast.error(msg)
+        }
       }
     }
     loadCategories()
@@ -44,11 +49,15 @@ export default function CreateCoursePage() {
       lessons: section.lessonText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((title) => ({ title })),
     }))
     if (!title || outline.some((section) => !section.title || !section.lessons.length)) {
-      setError('Hãy nhập tên khóa học, tên mỗi chương và ít nhất một bài học trong mỗi chương.')
+      const msg = 'Hãy nhập tên khóa học, tên mỗi chương và ít nhất một bài học trong mỗi chương.'
+      setError(msg)
+      toast.warning(msg)
       return
     }
     if (outline.some((section) => section.lessons.some((lesson) => lesson.title.length > 200))) {
-      setError('Tên mỗi bài học được dài tối đa 200 ký tự.')
+      const msg = 'Tên mỗi bài học được dài tối đa 200 ký tự.'
+      setError(msg)
+      toast.warning(msg)
       return
     }
     setError('')
@@ -78,9 +87,12 @@ export default function CreateCoursePage() {
         saved.sectionId = null
         saved.lessonIndex = 0
       }
+      toast.success('Đã gửi khóa học để chờ duyệt!')
       navigate('/published-courses', { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || 'Không thể đăng khóa học. Vui lòng thử lại.')
+      const msg = err.response?.data?.message || 'Không thể đăng khóa học. Vui lòng thử lại.'
+      setError(msg)
+      toast.error(msg)
       setSaving(false)
     }
   }

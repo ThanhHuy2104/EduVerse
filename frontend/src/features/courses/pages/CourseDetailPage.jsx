@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Star,
@@ -14,6 +15,7 @@ import { getCourseAccess, getCourseById, submitCourseReview } from "../services/
 import { AuthContext } from "../../../contexts/AuthContext.jsx";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
+import ErrorPage from "../../../pages/ErrorPage.jsx";
 
 const CourseDetailPage = () => {
   const { courseId } = useParams();
@@ -23,7 +25,8 @@ const CourseDetailPage = () => {
 
 const CourseDetail = ({ courseId, signedIn }) => {
   const [course, setCourse] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
   const [openSectionIds, setOpenSectionIds] = useState([]);
   const [access, setAccess] = useState(null);
   const [sending, setSending] = useState(false);
@@ -42,14 +45,25 @@ const CourseDetail = ({ courseId, signedIn }) => {
       });
       setAccess((prev) => ({ ...prev, reviewed: true }));
       setReviewMessage("Đã gửi đánh giá của bạn.");
+      toast.success("Đã gửi đánh giá của bạn!");
       try {
         setCourse(await getCourseById(courseId));
       } catch {
-        setReviewMessage("Đã gửi đánh giá. Tải lại trang để xem danh sách mới.");
+        const msg = "Đã gửi đánh giá. Tải lại trang để xem danh sách mới.";
+        setReviewMessage(msg);
+        toast.warning(msg);
       }
     } catch (err) {
-      if (err.response?.status === 409) setAccess((prev) => ({ ...prev, reviewed: true }));
-      setReviewMessage(err.response?.data?.message || "Không thể gửi đánh giá. Vui lòng thử lại.");
+      if (err.response?.status === 409) {
+        setAccess((prev) => ({ ...prev, reviewed: true }));
+        const msg = err.response?.data?.message || "Bạn đã đánh giá khóa học này rồi.";
+        setReviewMessage(msg);
+        toast.warning(msg);
+      } else {
+        const msg = err.response?.data?.message || "Không thể gửi đánh giá. Vui lòng thử lại.";
+        setReviewMessage(msg);
+        toast.error(msg);
+      }
     } finally {
       setSending(false);
     }
@@ -72,11 +86,7 @@ const CourseDetail = ({ courseId, signedIn }) => {
         }
       } catch (err) {
         if (active) {
-          setError(
-            err.response?.status === 404
-              ? "Không tìm thấy khóa học."
-              : "Không thể tải thông tin khóa học. Vui lòng thử lại sau.",
-          );
+          setError(err);
         }
       }
     }
@@ -85,17 +95,25 @@ const CourseDetail = ({ courseId, signedIn }) => {
     return () => {
       active = false;
     };
-  }, [courseId, signedIn]);
+  }, [courseId, signedIn, reloadCount]);
 
-  if (error)
+  if (error) {
+    const status = error.response?.status;
+    if (status === 404 || status === 400) {
+      return <ErrorPage type="course-not-found" />;
+    }
     return (
-      <div className="space-y-3">
-        <p role="alert">{error}</p>
-        <Link className="text-blue-900 underline" to="/courses">
-          Quay lại danh sách
-        </Link>
-      </div>
+      <ErrorPage
+        error={error}
+        title="Không thể tải thông tin khóa học"
+        onRetry={() => {
+          setError(null);
+          setReloadCount((count) => count + 1);
+        }}
+        primaryAction={{ label: "Quay lại danh sách", to: "/courses" }}
+      />
     );
+  }
   if (!course) return <p role="status">Đang tải thông tin khóa học…</p>;
 
   const { sections, reviews } = course;

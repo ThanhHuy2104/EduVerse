@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { getCourseById, getLessonVideo } from '../services/course.service.js';
+import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 const formatTime = (seconds) => {
   const total = Math.floor(Number.isFinite(seconds) ? seconds : 0);
@@ -175,6 +176,7 @@ const LessonPage = () => {
   const [course, setCourse] = useState(null);
   const [video, setVideo] = useState(null);
   const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -189,28 +191,34 @@ const LessonPage = () => {
           setError(null);
         }
       } catch (err) {
-        if (active) setError({ lessonId, status: err.response?.status });
+        if (active) setError({ lessonId, err });
       }
     }
     loadLesson();
     return () => { active = false; };
-  }, [lessonId]);
+  }, [lessonId, reloadCount]);
 
   if (error?.lessonId === lessonId) {
-    const needsSignIn = error.status === 401;
-    const messages = {
-      400: 'Không tìm thấy bài học.',
-      401: 'Vui lòng đăng nhập để xem bài học.',
-      403: 'Bạn cần đăng ký khóa học này để xem video.',
-      404: 'Không tìm thấy bài học.',
-    };
+    const status = error.err?.response?.status;
+    if (status === 400 || status === 404) {
+      return <ErrorPage type="lesson-not-found" />;
+    }
+    if (status === 401) {
+      return <ErrorPage type="unauthorized" />;
+    }
+    if (status === 403) {
+      return <ErrorPage type="not-enrolled" />;
+    }
     return (
-      <div className="space-y-3">
-        <p role="alert">{messages[error.status] ?? 'Không thể tải bài học. Vui lòng thử lại.'}</p>
-        <Link className="text-blue-900 underline" to={needsSignIn ? '/signin' : '/courses'}>
-          {needsSignIn ? 'Đăng nhập' : 'Quay lại danh sách khóa học'}
-        </Link>
-      </div>
+      <ErrorPage
+        error={error.err}
+        title="Không thể tải bài học"
+        onRetry={() => {
+          setError(null);
+          setReloadCount((count) => count + 1);
+        }}
+        primaryAction={{ label: 'Quay lại danh sách khóa học', to: '/courses' }}
+      />
     );
   }
   const lessons = course?.sections.flatMap((section) => section.lessons.map((lesson) => ({

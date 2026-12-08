@@ -7,6 +7,7 @@ import { DURATION_OPTIONS, PRICE_OPTIONS } from '../data/sampleCourses.js';
 import { getCourses } from '../services/course.service.js';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import { getMyCourses } from '../../enrollments/services/enrollment.service.js';
+import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 import {
   INITIAL_FILTERS,
@@ -28,7 +29,8 @@ const CourseList = ({ showFilters = true, limit, signedIn }) => {
   const [prevParamKey, setPrevParamKey] = useState(paramKey);
   const [filters, setFilters] = useState(() => buildFiltersFromParams(searchParams));
   const [courses, setCourses] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
   const [purchasedLessons, setPurchasedLessons] = useState(null);
 
   useEffect(() => {
@@ -48,13 +50,13 @@ const CourseList = ({ showFilters = true, limit, signedIn }) => {
         if (controller.signal.aborted) return;
         setPurchasedLessons(purchased && new Map(purchased.map((course) => [course.id, course.firstLessonId])));
         setCourses(list);
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true);
+      } catch (err) {
+        if (!controller.signal.aborted) setLoadError(err);
       }
     }
     loadCourses();
     return () => controller.abort();
-  }, [signedIn]);
+  }, [signedIn, reloadCount]);
 
   if (paramKey !== prevParamKey) {
     setPrevParamKey(paramKey);
@@ -75,7 +77,21 @@ const CourseList = ({ showFilters = true, limit, signedIn }) => {
     filters.price !== 'all' ||
     filters.durations.length > 0;
 
-  if (loadError) return <p role="alert">Không thể tải danh sách khóa học. Vui lòng thử lại sau.</p>;
+  if (loadError) {
+    if (!showFilters) {
+      return <p role="alert">Không thể tải danh sách khóa học. Vui lòng thử lại sau.</p>;
+    }
+    return (
+      <ErrorPage
+        error={loadError}
+        title="Không thể tải danh sách khóa học"
+        onRetry={() => {
+          setLoadError(null);
+          setReloadCount((count) => count + 1);
+        }}
+      />
+    );
+  }
   if (courses === null) return <p role="status">Đang tải khóa học…</p>;
 
   const results = showFilters ? filterAndSortCourses(courses, filters, searchQuery) : courses;

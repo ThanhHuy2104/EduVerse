@@ -1,2 +1,49 @@
 @import 'tailwindcss';
 
+@keyframes sonner-slide-down-out {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}
+
+/* Đảm bảo toast luôn có hiệu ứng vào/ra mượt kể cả khi hệ điều hành bật Reduce Motion */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition: transform 350ms ease, opacity 350ms ease, height 350ms ease, box-shadow 200ms ease !important;
+}
+
+/* Khi hết thời gian hiển thị (4000ms): 550ms cuối từ từ trượt xuống và mờ dần */
+[data-sonner-toaster] [data-sonner-toast][data-mounted='true'][data-removed='false'] {
+  animation: sonner-slide-down-out 550ms ease-in 3450ms forwards !important;
+}
+
+/* Khi rê chuột vào toast thì tạm dừng animation cùng bộ đếm của Sonner */
+[data-sonner-toaster]:hover [data-sonner-toast][data-removed='false'] {
+  animation-play-state: paused !important;
+}
+
+/* Khi đóng thủ công bằng nút X: trượt xuống và mờ dần thay vì trượt ngược lên */
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'][data-front='true'][data-swipe-out='false'] {
+  --y: translateY(0);
+  translate: 0 48px;
+  opacity: 0;
+  transition: translate 200ms ease-out, opacity 200ms ease-out !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='true'] {
+  --y: translateY(calc(var(--lift) * var(--offset)));
+  translate: 0 48px;
+  opacity: 0;
+  transition: translate 200ms ease-out, opacity 200ms ease-out !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-removed='true'][data-front='false'][data-swipe-out='false'][data-expanded='false'] {
+  --y: translateY(calc(var(--lift-amount) * var(--toasts-before)));
+  translate: 0 48px;
+  opacity: 0;
+  transition: translate 200ms ease-out, opacity 200ms ease-out !important;
+}

@@ -1,59 +1,67 @@
 import { useState, createContext, useContext, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 
 import { signin, logout } from "../features/auth/services/auth.service.js";
 
 export const AuthContext = createContext(null);
 
-const getExpiryTime = (token) => {
-  if (!token) return 0;
+const readStoredSession = () => {
+  const token = sessionStorage.getItem("accessToken");
+
   try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload));
-    return Number.isFinite(exp) ? exp * 1000 : 0;
+    const raw = sessionStorage.getItem("user");
+    const user = raw ? JSON.parse(raw) : null;
+    if (token && user) return { token, user };
   } catch {
-    return 0;
+    // Ignore invalid stored user and clear the incomplete session below.
   }
-}
+
+  sessionStorage.removeItem("accessToken");
+  sessionStorage.removeItem("user");
+  return { token: null, user: null };
+};
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-
-  const [accessToken, setAccessToken] = useState(() => {
-    const token = sessionStorage.getItem("accessToken");
-    if (getExpiryTime(token) > Date.now()) return token;
-    sessionStorage.removeItem("accessToken");
-    return null;
-  });
-  const expiresAt = getExpiryTime(accessToken);
+  const [{ token: accessToken, user }, setSession] = useState(readStoredSession);
 
   const clearSession = useCallback(() => {
     sessionStorage.removeItem("accessToken");
-    setAccessToken(null);
-    setUser(null);
+    sessionStorage.removeItem("user");
+    setSession({ token: null, user: null });
   }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
-    const checkExpiry = () => {
-      if (Date.now() >= expiresAt) clearSession();
+    const handleExpire = () => {
+      clearSession();
+      toast.warning("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
     };
-    const timer = window.setTimeout(checkExpiry, Math.max(0, expiresAt - Date.now()));
-    document.addEventListener("visibilitychange", checkExpiry);
+
+    const handleRefreshed = (event) => {
+      const nextToken = event.detail?.accessToken;
+      if (!nextToken) return;
+
+      setSession((current) =>
+        current.user ? { ...current, token: nextToken } : current,
+      );
+    };
+
+    window.addEventListener("auth:expired", handleExpire);
+    window.addEventListener("auth:refreshed", handleRefreshed);
+
     return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", checkExpiry);
+      window.removeEventListener("auth:expired", handleExpire);
+      window.removeEventListener("auth:refreshed", handleRefreshed);
     };
-  }, [accessToken, expiresAt, clearSession]);
+  }, [clearSession]);
 
   const SignIn = async (dataUser) => {
     const response = await signin(dataUser);
+    const { accessToken: nextToken, user: signedUser } = response;
 
-    const { accessToken, user: signedUser } = response;
+    sessionStorage.setItem("accessToken", nextToken);
+    sessionStorage.setItem("user", JSON.stringify(signedUser));
 
-    sessionStorage.setItem("accessToken", accessToken);
-
-    setAccessToken(accessToken);
-    setUser(signedUser);
+    setSession({ token: nextToken, user: signedUser });
 
     return signedUser;
   };
@@ -69,12 +77,12 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     accessToken,
-    isAuthenticated: !!accessToken,
+    isAuthenticated: Boolean(accessToken && user),
     SignIn,
     Logout,
   };
 
-  return (<AuthContext.Provider value={value}>{children}</AuthContext.Provider>);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

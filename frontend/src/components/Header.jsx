@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { AuthContext } from '../contexts/AuthContext.jsx'
 
 const Header = () => {
@@ -47,9 +48,11 @@ const Header = () => {
     setLoggingOut(true)
     try {
       await Logout()
+      toast.success('Đã đăng xuất.')
       navigate('/signin', { replace: true })
     } catch {
-      window.alert('Chưa thể xác nhận đăng xuất với máy chủ.')
+      toast.warning('Chưa thể xác nhận đăng xuất với máy chủ.')
+      navigate('/signin', { replace: true })
     } finally {
       setLoggingOut(false)
     }

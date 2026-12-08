@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ShoppingCart, Star, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import { formatVND } from '../../../data/mockData.js';
 import {
@@ -8,6 +9,7 @@ import {
   getCartItems,
   removeCartItem,
 } from '../services/services.service.js';
+import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 // Component trang giỏ hàng: kiểm tra đăng nhập trước khi hiển thị nội dung.
 const CartPage = () => {
@@ -26,7 +28,9 @@ const CartContent = () => {
   // Mảng ID các khóa học đang được tick chọn để thanh toán.
   const [selectedIds, setSelectedIds] = useState([]);
   // Thông báo lỗi khi tải danh sách giỏ hàng ban đầu thất bại.
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(null);
+  // Bộ đếm tải lại giỏ hàng khi người dùng nhấn Thử lại.
+  const [reloadCount, setReloadCount] = useState(0);
   // Thông báo lỗi khi thao tác xóa hoặc thanh toán thất bại.
   const [actionError, setActionError] = useState('');
   // ID khóa học đang được gửi request xóa (dùng để khóa nút Xóa tương ứng).
@@ -53,25 +57,25 @@ const CartContent = () => {
         if (err.response?.status === 401) {
           navigate('/signin', { replace: true });
         } else {
-          setLoadError(
-            err.response?.data?.message || 'Không thể tải giỏ hàng. Vui lòng thử lại.'
-          );
+          setLoadError(err);
         }
       }
     }
 
     loadCart();
     return () => controller.abort();
-  }, [navigate]);
+  }, [navigate, reloadCount]);
 
   if (loadError) {
     return (
-      <section className="mx-auto max-w-6xl space-y-4">
-        <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">Giỏ hàng</h1>
-        <p role="alert" className="text-sm text-red-600">
-          {loadError}
-        </p>
-      </section>
+      <ErrorPage
+        error={loadError}
+        title="Không thể tải giỏ hàng"
+        onRetry={() => {
+          setLoadError(null);
+          setReloadCount((count) => count + 1);
+        }}
+      />
     );
   }
 
@@ -121,13 +125,15 @@ const CartContent = () => {
       await removeCartItem(courseId);
       setCartItems((prev) => prev.filter((item) => item.id !== courseId));
       setSelectedIds((prev) => prev.filter((id) => id !== courseId));
+      toast.success('Đã xóa khóa học khỏi giỏ hàng.');
     } catch (err) {
       if (err.response?.status === 401) {
+        toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         navigate('/signin', { replace: true });
       } else {
-        setActionError(
-          err.response?.data?.message || 'Không thể xóa khóa học khỏi giỏ hàng.'
-        );
+        const msg = err.response?.data?.message || 'Không thể xóa khóa học khỏi giỏ hàng.';
+        setActionError(msg);
+        toast.error(msg);
       }
     } finally {
       setRemovingId(null);
@@ -136,7 +142,11 @@ const CartContent = () => {
 
   // Gọi API thanh toán cho các khóa học đã chọn và loại bỏ chúng khỏi danh sách hiển thị.
   const handleCheckout = async () => {
-    if (selectedItems.length === 0 || checkingOut) return;
+    if (checkingOut) return;
+    if (selectedItems.length === 0) {
+      toast.warning('Vui lòng chọn ít nhất một khóa học để thanh toán.');
+      return;
+    }
     setCheckedOut(false);
     setActionError('');
     setCheckingOut(true);
@@ -148,13 +158,19 @@ const CartContent = () => {
       setCheckedOut(true);
       setCartItems((prev) => prev.filter((item) => !paidIds.includes(item.id)));
       setSelectedIds([]);
+      toast.success('Thanh toán thành công!');
     } catch (err) {
       if (err.response?.status === 401) {
+        toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         navigate('/signin', { replace: true });
+      } else if (err.response?.status === 409) {
+        const msg = err.response?.data?.message || 'Bạn đã đăng ký ít nhất một khóa học được chọn.';
+        setActionError(msg);
+        toast.warning(msg);
       } else {
-        setActionError(
-          err.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.'
-        );
+        const msg = err.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.';
+        setActionError(msg);
+        toast.error(msg);
       }
     } finally {
       setCheckingOut(false);

@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, PlayCircle } from 'lucide-react';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
 import { getMyCourses } from '../services/enrollment.service.js';
+import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 const MyCoursesPage = () => {
   const { accessToken } = useContext(AuthContext);
@@ -13,6 +14,7 @@ const MyCoursesPage = () => {
 const EnrolledCourses = () => {
   const [courses, setCourses] = useState(null);
   const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,10 +28,21 @@ const EnrolledCourses = () => {
     }
     loadCourses();
     return () => controller.abort();
-  }, []);
+  }, [reloadCount]);
 
   if (error?.response?.status === 401) return <Navigate to="/signin" replace />;
-  if (error) return <p role="alert">Không thể tải danh sách khóa học. Vui lòng thử lại.</p>;
+  if (error) {
+    return (
+      <ErrorPage
+        error={error}
+        title="Không thể tải khóa học của bạn"
+        onRetry={() => {
+          setError(null);
+          setReloadCount((count) => count + 1);
+        }}
+      />
+    );
+  }
   if (!courses) return <p role="status">Đang tải khóa học của bạn…</p>;
 
   return (
