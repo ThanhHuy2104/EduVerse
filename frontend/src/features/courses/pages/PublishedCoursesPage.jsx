@@ -21,17 +21,17 @@ function AuthorCourses() {
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     async function loadCourses() {
       try {
-        const courses = await getAuthoredCourses(controller.signal);
-        if (!controller.signal.aborted) setPublishedCourses(courses);
+        const courses = await getAuthoredCourses();
+        if (active) setPublishedCourses(courses);
       } catch (err) {
-        if (!controller.signal.aborted) setError(err);
+        if (active) setError(err);
       }
     }
     loadCourses();
-    return () => controller.abort();
+    return () => { active = false; };
   }, [reloadCount]);
 
   if (error?.response?.status === 401) return <Navigate to="/signin" replace />;

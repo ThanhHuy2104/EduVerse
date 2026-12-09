@@ -1,8 +1,8 @@
 import api from '../../../services/api.js';
 
 // Lấy danh sách khóa học trong giỏ hàng của người dùng hiện tại.
-export const getCartItems = async (signal) => {
-  const response = await api.get('/cart', { signal });
+export const getCartItems = async () => {
+  const response = await api.get('/cart');
   return response.data.data.map((item) => ({
     id: item.courseId,
     title: item.title,

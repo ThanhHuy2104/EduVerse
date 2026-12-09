@@ -1,24 +1,3 @@
-export const RATING_OPTIONS = [
-  { value: 4.5, label: 'Từ 4.5 sao' },
-  { value: 4.0, label: 'Từ 4.0 sao' },
-  { value: 3.5, label: 'Từ 3.5 sao' },
-  { value: 0, label: 'Tất cả đánh giá' },
-];
-
-export const PRICE_OPTIONS = [
-  { value: 'all', label: 'Tất cả' },
-  { value: '0-200k', label: '0 - 200.000đ' },
-  { value: '200k-500k', label: '200.000đ - 500.000đ' },
-  { value: '500k-1m', label: '500.000đ - 1.000.000đ' },
-  { value: '1m+', label: 'Trên 1.000.000đ' },
-];
-
-export const DURATION_OPTIONS = [
-  { value: 'short', label: 'Dưới 10 giờ' },
-  { value: 'medium', label: '10 - 20 giờ' },
-  { value: 'long', label: 'Trên 20 giờ' },
-];
-
 export const sampleCourses = [
   {
     id: 1,

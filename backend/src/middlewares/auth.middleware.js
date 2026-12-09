@@ -1,5 +1,5 @@
 ﻿import { verifyAccessToken } from '../utils/jwt.util.js';
-import { getCourseOwner, getCourseOwnerBySectionId } from '../modules/auth/auth.repository.js';
+import { getCourseOwner, getCourseOwnerBySectionId, getCourseOwnerByLessonId } from '../modules/auth/auth.repository.js';
 import { AppError } from '../utils/appError.util.js';
 import db from '../config/db.js';
 
@@ -58,13 +58,15 @@ export const adminRole = (req, res, next) => {
 
 export const courseOwnerOrAdmin = async (req, res, next) => {
     try {
-        const { courseId, sectionId } = req.params;
-        const course = sectionId === undefined
-            ? await getCourseOwner(courseId)
-            : await getCourseOwnerBySectionId(sectionId);
+        const { courseId, sectionId, lessonId } = req.params;
+        const course = lessonId !== undefined
+            ? await getCourseOwnerByLessonId(lessonId)
+            : sectionId !== undefined
+                ? await getCourseOwnerBySectionId(sectionId)
+                : await getCourseOwner(courseId);
 
         if (!course) {
-            const message = sectionId === undefined ? 'Không tìm thấy khóa học' : 'Không tìm thấy chương';
+            const message = lessonId !== undefined ? 'Không tìm thấy bài học' : sectionId !== undefined ? 'Không tìm thấy chương' : 'Không tìm thấy khóa học';
             return next(new AppError(message, 404));
         }
 

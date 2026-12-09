@@ -3,7 +3,7 @@ import { Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import AuthFormCard from "../components/AuthFormCard.jsx";
 import AuthInput from "../components/AuthInput.jsx";
-import { useAuth } from "../../../contexts/AuthContext.jsx";
+import { useAuth } from "../../../hooks/useAuth.js";
 import { useNavigate } from "react-router-dom";
 
 const SignInPage = () => {

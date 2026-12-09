@@ -1,7 +1,7 @@
 import api from '../../../services/api.js';
 
-export const getMyCourses = async (signal) => {
-  const response = await api.get('/enrollments/my-courses', { signal });
+export const getMyCourses = async () => {
+  const response = await api.get('/enrollments/my-courses');
   return response.data.myCourses;
 }
 

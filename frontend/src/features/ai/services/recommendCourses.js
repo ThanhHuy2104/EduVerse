@@ -48,14 +48,6 @@ const extractMinRating = (text) => {
   return 0;
 }
 
-const toPriceBucket = (maxPrice) => {
-  if (maxPrice === null) return null;
-  if (maxPrice <= 200000) return '0-200k';
-  if (maxPrice <= 500000) return '200k-500k';
-  if (maxPrice <= 1000000) return '500k-1m';
-  return '1m+';
-}
-
 export const recommendCoursesFromPrompt = (prompt) => {
   const normalized = prompt.trim().toLowerCase();
   const category = extractCategory(normalized);
@@ -100,16 +92,7 @@ export const recommendCoursesFromPrompt = (prompt) => {
       'Chưa có khóa học khớp 100% tiêu chí giá/sao, nhưng đây là 3 gợi ý gần nhất cho bạn:';
   }
 
-  const params = new URLSearchParams();
-  if (category) params.set('category', category);
-  if (minRating > 0) params.set('minRating', String(minRating));
-  const priceBucket = toPriceBucket(maxPrice);
-  if (priceBucket && exactMatches.length > 0) {
-    params.set('price', priceBucket);
-  }
-
-  const queryString = params.toString();
-  const viewAllUrl = queryString ? `/courses?${queryString}` : '/courses';
+  const viewAllUrl = category ? `/courses?${new URLSearchParams({ q: category })}` : '/courses';
 
   return {
     reply,

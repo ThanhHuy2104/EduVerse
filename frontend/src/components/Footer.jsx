@@ -3,17 +3,17 @@ import { GraduationCap, Mail } from 'lucide-react'
 const Footer = () => {
 
   return (
-    <footer className="border-t border-zinc-800 bg-zinc-950 text-zinc-400">
+    <footer className="border-t border-zinc-200 bg-white text-zinc-600">
       <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-6 md:flex-row md:items-center sm:px-6">
         <div>
-          <div className="flex items-center gap-2 text-lg font-bold text-white">
-            <GraduationCap className="h-6 w-6 text-blue-500" />
+          <div className="flex items-center gap-2 text-lg font-bold text-zinc-900">
+            <GraduationCap className="h-6 w-6 text-blue-900" />
             <span>EduVerse</span>
           </div>
           <p className="mt-2 text-sm">
             Nền tảng học lập trình trực tuyến thực chiến dành cho sinh viên CNTT.
           </p>
-          <div className="mt-4 flex items-center gap-4 text-zinc-300">
+          <div className="mt-4 flex items-center gap-4 text-zinc-600">
             <svg role="img" aria-label="Facebook" viewBox="0 0 24 24" fill="currentColor" className="size-5">
               <path d="M24 12a12 12 0 1 0-13.875 11.855v-8.386H7.078V12h3.047V9.356c0-3.008 1.792-4.669 4.533-4.669 1.313 0 2.686.235 2.686.235v2.953H15.83c-1.49 0-1.955.925-1.955 1.874V12h3.328l-.532 3.469h-2.796v8.386A12 12 0 0 0 24 12Z" />
             </svg>
@@ -23,7 +23,7 @@ const Footer = () => {
             <Mail role="img" aria-label="Email" className="size-5" />
           </div>
         </div>
-        <div className="text-l text-zinc-500">
+        <div className="text-sm text-zinc-600">
           © 2026 EduVerse Platform.
         </div>
       </div>

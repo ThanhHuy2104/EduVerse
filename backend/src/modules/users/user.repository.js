@@ -12,7 +12,7 @@ export const findProfileById = async (userId) => {
     return result[0]
 };
 
-export const updateProfile = async (userId, {fullName, phone, nickName}) => {
+export const updateProfile = async (userId, {fullName, phone = '', nickName = ''}) => {
     await pool.execute(
         `UPDATE users
         SET full_name = COALESCE(?, full_name),

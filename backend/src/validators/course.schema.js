@@ -16,15 +16,7 @@ export const createCourseSchema = z.object({
 
 // partial() cho phép gửi từng trường và vẫn kiểm tra các trường đã gửi theo schema tạo.
 // refine() kiểm tra sau khi Zod bỏ các trường lạ, nên body phải còn ít nhất một trường.
-const titleChanges = z.array(z.object({
-    id: z.number().int().positive(),
-    title: z.string().trim().min(1).max(200),
-})).min(1).optional()
-
-export const updateCourseSchema = createCourseSchema.partial().extend({
-    sectionTitles: titleChanges,
-    lessonTitles: titleChanges,
-}).refine(
+export const updateCourseSchema = createCourseSchema.partial().refine(
     (data) => Object.keys(data).length > 0,
     "Bắt buộc nhập ít nhất một trường cần cập nhật",
 )
@@ -32,6 +24,10 @@ export const updateCourseSchema = createCourseSchema.partial().extend({
 export const createSectionSchema = z.object({
     // Tên chương phải có từ 1 đến 200 ký tự sau khi trim.
     title: z.string().trim().min(1, "Bắt buộc nhập tên chương").max(200),
+})
+
+export const updateTitleSchema = z.object({
+    title: z.string().trim().min(1).max(200),
 })
 
 export const createLessonSchema = z.object({

@@ -112,33 +112,10 @@ const AiChatbot = () => {
               {msg.text}
             </div>
 
-            {msg.courses && msg.courses.length > 0 && (
+            {msg.courses?.length > 0 && (
               <div className="mt-2 w-full space-y-2">
                 {msg.courses.map((course) => (
-                  <Link
-                    key={course.id}
-                    to={`/courses/${course.id}`}
-                    className="block rounded-xl border border-zinc-200 bg-white p-3 transition hover:border-blue-900 hover:bg-blue-50/30"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
-                        {course.category}
-                      </span>
-                      <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-700">
-                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                        {course.rating}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 line-clamp-2 text-xs font-bold text-zinc-900">
-                      {course.title}
-                    </p>
-                    <div className="mt-1.5 flex items-center justify-between text-xs">
-                      <span className="text-[11px] text-zinc-500">{course.instructor}</span>
-                      <span className="font-bold text-blue-900">
-                        {course.price === 0 ? 'Miễn phí' : formatVND(course.price)}
-                      </span>
-                    </div>
-                  </Link>
+                  <CourseSuggestion key={course.id} course={course} />
                 ))}
 
                 <Link
@@ -193,5 +170,33 @@ const AiChatbot = () => {
     </div>
   );
 };
+
+function CourseSuggestion({ course }) {
+  return (
+    <Link
+      to={`/courses/${course.id}`}
+      className="block rounded-xl border border-zinc-200 bg-white p-3 transition hover:border-blue-900 hover:bg-blue-50/30"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">
+          {course.category}
+        </span>
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-700">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+          {course.rating}
+        </span>
+      </div>
+      <p className="mt-1.5 line-clamp-2 text-xs font-bold text-zinc-900">
+        {course.title}
+      </p>
+      <div className="mt-1.5 flex items-center justify-between text-xs">
+        <span className="text-[11px] text-zinc-500">{course.instructor}</span>
+        <span className="font-bold text-blue-900">
+          {course.price === 0 ? 'Miễn phí' : formatVND(course.price)}
+        </span>
+      </div>
+    </Link>
+  );
+}
 
 export default AiChatbot;

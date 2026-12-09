@@ -41,19 +41,18 @@ const CartContent = () => {
   const [checkedOut, setCheckedOut] = useState(false);
 
   useEffect(() => {
-    // Bộ điều khiển hủy request khi component bị unmount.
-    const controller = new AbortController();
+    let active = true;
 
     // Tải danh sách khóa học trong giỏ hàng từ API và mặc định chọn tất cả.
     const loadCart = async () => {
       try {
-        const items = await getCartItems(controller.signal);
-        if (!controller.signal.aborted) {
+        const items = await getCartItems();
+        if (active) {
           setCartItems(items);
           setSelectedIds(items.map((item) => item.id));
         }
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (!active) return;
         if (err.response?.status === 401) {
           navigate('/signin', { replace: true });
         } else {
@@ -63,7 +62,7 @@ const CartContent = () => {
     }
 
     loadCart();
-    return () => controller.abort();
+    return () => { active = false; };
   }, [navigate, reloadCount]);
 
   if (loadError) {
@@ -96,7 +95,7 @@ const CartContent = () => {
   const totalPrice = selectedItems.reduce((sum, item) => sum + item.price, 0);
   // Kiểm tra tất cả khóa học trong giỏ có đang được chọn hết hay không.
   const allSelected =
-    cartItems.length > 0 && cartItems.every((item) => selectedIds.includes(item.id));
+    cartItems.length > 0 && selectedItems.length === cartItems.length;
 
   // Bật hoặc tắt chọn một khóa học theo courseId.
   const handleToggleItem = (courseId) => {
@@ -114,6 +113,19 @@ const CartContent = () => {
     setSelectedIds(allSelected ? [] : cartItems.map((item) => item.id));
   };
 
+  function handleActionError(err, fallback, conflictMessage) {
+    if (err.response?.status === 401) {
+      toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      navigate('/signin', { replace: true });
+      return;
+    }
+    const conflict = err.response?.status === 409 && conflictMessage;
+    const message = err.response?.data?.message || conflict || fallback;
+    setActionError(message);
+    if (conflict) toast.warning(message);
+    else toast.error(message);
+  }
+
   // Gọi API xóa một khóa học khỏi giỏ hàng và cập nhật lại state.
   const handleRemoveItem = async (courseId) => {
     if (removingId !== null || checkingOut) return;
@@ -127,14 +139,7 @@ const CartContent = () => {
       setSelectedIds((prev) => prev.filter((id) => id !== courseId));
       toast.success('Đã xóa khóa học khỏi giỏ hàng.');
     } catch (err) {
-      if (err.response?.status === 401) {
-        toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-        navigate('/signin', { replace: true });
-      } else {
-        const msg = err.response?.data?.message || 'Không thể xóa khóa học khỏi giỏ hàng.';
-        setActionError(msg);
-        toast.error(msg);
-      }
+      handleActionError(err, 'Không thể xóa khóa học khỏi giỏ hàng.');
     } finally {
       setRemovingId(null);
     }
@@ -160,18 +165,7 @@ const CartContent = () => {
       setSelectedIds([]);
       toast.success('Thanh toán thành công!');
     } catch (err) {
-      if (err.response?.status === 401) {
-        toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-        navigate('/signin', { replace: true });
-      } else if (err.response?.status === 409) {
-        const msg = err.response?.data?.message || 'Bạn đã đăng ký ít nhất một khóa học được chọn.';
-        setActionError(msg);
-        toast.warning(msg);
-      } else {
-        const msg = err.response?.data?.message || 'Thanh toán thất bại. Vui lòng thử lại.';
-        setActionError(msg);
-        toast.error(msg);
-      }
+      handleActionError(err, 'Thanh toán thất bại. Vui lòng thử lại.', 'Bạn đã đăng ký ít nhất một khóa học được chọn.');
     } finally {
       setCheckingOut(false);
     }

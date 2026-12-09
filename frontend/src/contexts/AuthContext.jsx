@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, useEffect, useCallback } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { signin, logout } from "../features/auth/services/auth.service.js";
@@ -6,28 +6,29 @@ import { signin, logout } from "../features/auth/services/auth.service.js";
 export const AuthContext = createContext(null);
 
 const readStoredSession = () => {
-  const token = sessionStorage.getItem("accessToken");
+  const accessToken = sessionStorage.getItem("accessToken");
 
   try {
     const raw = sessionStorage.getItem("user");
     const user = raw ? JSON.parse(raw) : null;
-    if (token && user) return { token, user };
+    if (accessToken && user) return { accessToken, user };
   } catch {
     // Ignore invalid stored user and clear the incomplete session below.
   }
 
   sessionStorage.removeItem("accessToken");
   sessionStorage.removeItem("user");
-  return { token: null, user: null };
+  return { accessToken: null, user: null };
 };
 
 export const AuthProvider = ({ children }) => {
-  const [{ token: accessToken, user }, setSession] = useState(readStoredSession);
+  const [session, setSession] = useState(readStoredSession);
+  const { accessToken, user } = session;
 
   const clearSession = useCallback(() => {
     sessionStorage.removeItem("accessToken");
     sessionStorage.removeItem("user");
-    setSession({ token: null, user: null });
+    setSession({ accessToken: null, user: null });
   }, []);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export const AuthProvider = ({ children }) => {
       if (!nextToken) return;
 
       setSession((current) =>
-        current.user ? { ...current, token: nextToken } : current,
+        current.user ? { ...current, accessToken: nextToken } : current,
       );
     };
 
@@ -55,13 +56,12 @@ export const AuthProvider = ({ children }) => {
   }, [clearSession]);
 
   const SignIn = async (dataUser) => {
-    const response = await signin(dataUser);
-    const { accessToken: nextToken, user: signedUser } = response;
+    const { accessToken: nextToken, user: signedUser } = await signin(dataUser);
 
     sessionStorage.setItem("accessToken", nextToken);
     sessionStorage.setItem("user", JSON.stringify(signedUser));
 
-    setSession({ token: nextToken, user: signedUser });
+    setSession({ accessToken: nextToken, user: signedUser });
 
     return signedUser;
   };
@@ -85,6 +85,3 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};

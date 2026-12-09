@@ -2,16 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { getCourseCategories, getEditableCourse, updateCourse } from '../services/course.service.js'
+import { getSectionsByCourse, updateSection } from '../services/section.service.js'
+import { updateLesson } from '../services/lesson.service.js'
 import ErrorPage from '../../../pages/ErrorPage.jsx'
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal focus:border-blue-800'
-
-function changedTitles(items, fields, prefix) {
-  return items.map(({ id, title }) => ({
-    id, title, nextTitle: fields.get(`${prefix}-${id}`).trim(),
-  })).filter(({ title, nextTitle }) => title !== nextTitle)
-    .map(({ id, nextTitle }) => ({ id, title: nextTitle }))
-}
 
 function CourseEditor({ courseId }) {
   const navigate = useNavigate()
@@ -23,20 +18,24 @@ function CourseEditor({ courseId }) {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let active = true
     async function loadEditor() {
       try {
-        const data = await getEditableCourse(courseId, controller.signal)
-        const options = await getCourseCategories(controller.signal)
-        if (controller.signal.aborted) return
+        const data = await getEditableCourse(courseId)
+        if (!active) return
+        const [options, sections] = await Promise.all([
+          getCourseCategories(),
+          getSectionsByCourse(courseId),
+        ])
+        if (!active) return
         setCategories(options)
-        setCourse(data)
+        setCourse({ ...data, sections })
       } catch (err) {
-        if (!controller.signal.aborted) setLoadError(err)
+        if (active) setLoadError(err)
       }
     }
     loadEditor()
-    return () => controller.abort()
+    return () => { active = false; }
   }, [courseId, reloadCount])
 
   async function submit(event) {
@@ -55,21 +54,27 @@ function CourseEditor({ courseId }) {
       const original = field === 'price' ? Number(course.price) : course[field] ?? ''
       if (value !== original) changes[field] = value
     }
-    const sections = changedTitles(course.sections, fields, 'section')
-    const lessons = changedTitles(course.sections.flatMap((s) => s.lessons), fields, 'lesson')
-    if (!values.title || [...sections, ...lessons].some((item) => !item.title)) {
+    const sectionChanges = course.sections.map((section) => ({
+      id: section.id, title: fields.get(`section-${section.id}`).trim(), original: section.title,
+    })).filter((section) => section.title !== section.original)
+    const lessonChanges = course.sections.flatMap((section) => section.lessons).map((lesson) => ({
+      id: lesson.id, title: fields.get(`lesson-${lesson.id}`).trim(), original: lesson.title,
+    })).filter((lesson) => lesson.title !== lesson.original)
+    if (!values.title || [...sectionChanges, ...lessonChanges].some((item) => !item.title)) {
       const msg = 'Vui lòng nhập đầy đủ tên khóa học, chương và bài học.'
       setError(msg)
       toast.warning(msg)
       return
     }
-    if (sections.length) changes.sectionTitles = sections
-    if (lessons.length) changes.lessonTitles = lessons
     setSaving(true)
     setError('')
     try {
-      if (Object.keys(changes).length) {
-        await updateCourse(courseId, changes)
+      if (Object.keys(changes).length || sectionChanges.length || lessonChanges.length) {
+        await Promise.all([
+          ...(Object.keys(changes).length ? [updateCourse(courseId, changes)] : []),
+          ...sectionChanges.map(({ id, title }) => updateSection(id, title)),
+          ...lessonChanges.map(({ id, title }) => updateLesson(id, title)),
+        ])
         toast.success('Cập nhật khóa học thành công!')
       } else {
         toast.warning('Chưa có thay đổi nào để lưu.')

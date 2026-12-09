@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-slate-50: #f8fafc;
+  --color-zinc-900: #18181b;
+  --color-zinc-600: #52525b;
+  --color-zinc-200: #e4e4e7;
+  --color-blue-900: #1e3a8a;
+  --color-blue-800: #1e40af;
+}
+
+body { background-color: var(--color-slate-50); color: var(--color-zinc-900); }
+::selection { background: var(--color-blue-100); color: var(--color-blue-900); }
+
 @keyframes sonner-slide-down-out {
   0% {
     opacity: 1;

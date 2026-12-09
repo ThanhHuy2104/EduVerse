@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../hooks/useAuth.js";
 import ErrorPage from "../pages/ErrorPage.jsx";
 
 function ProtectedRoute({ allowedRoles }) {

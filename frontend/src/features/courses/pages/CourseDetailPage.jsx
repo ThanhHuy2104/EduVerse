@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { toast } from "sonner";
+import CourseReviews from "../../reviews/components/CourseReviews.jsx";
 import {
   ArrowLeft,
   Star,
@@ -11,11 +11,32 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { formatVND } from "../../../data/mockData";
-import { getCourseAccess, getCourseById, submitCourseReview } from "../services/course.service.js";
+import { getCourseAccess, getCourseById } from "../services/course.service.js";
+import { getSectionsByCourse } from "../services/section.service.js";
 import { AuthContext } from "../../../contexts/AuthContext.jsx";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 import ErrorPage from "../../../pages/ErrorPage.jsx";
+
+function CourseActions({ access, courseId, firstLesson }) {
+  if (access?.isAuthor) return <p className="text-sm font-semibold">Bạn là giảng viên của khóa học này.</p>;
+  if (access?.purchased) {
+    if (!firstLesson) return <p className="text-sm font-semibold">Chưa có bài học</p>;
+    return (
+      <Link to={`/lessons/${firstLesson.id}`} className="block w-full rounded bg-blue-900 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
+        Vào học
+      </Link>
+    );
+  }
+  return (
+    <>
+      <BuyCourseButton courseId={courseId} className="w-full rounded bg-blue-900 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" />
+      <AddToCartButton courseId={courseId} className="w-full py-2.5 border border-zinc-900 text-zinc-900 font-semibold text-sm rounded flex items-center justify-center gap-2 hover:bg-zinc-50 disabled:opacity-50">
+        <ShoppingCart className="w-4 h-4" />
+      </AddToCartButton>
+    </>
+  );
+}
 
 const CourseDetailPage = () => {
   const { courseId } = useParams();
@@ -29,59 +50,22 @@ const CourseDetail = ({ courseId, signedIn }) => {
   const [reloadCount, setReloadCount] = useState(0);
   const [openSectionIds, setOpenSectionIds] = useState([]);
   const [access, setAccess] = useState(null);
-  const [sending, setSending] = useState(false);
-  const [reviewMessage, setReviewMessage] = useState("");
-
-  async function handleReview(event) {
-    event.preventDefault();
-    if (sending) return;
-    const fields = new FormData(event.currentTarget);
-    setSending(true);
-    setReviewMessage("");
-    try {
-      await submitCourseReview(courseId, {
-        rating: Number(fields.get("rating")),
-        comment: fields.get("comment").trim(),
-      });
-      setAccess((prev) => ({ ...prev, reviewed: true }));
-      setReviewMessage("Đã gửi đánh giá của bạn.");
-      toast.success("Đã gửi đánh giá của bạn!");
-      try {
-        setCourse(await getCourseById(courseId));
-      } catch {
-        const msg = "Đã gửi đánh giá. Tải lại trang để xem danh sách mới.";
-        setReviewMessage(msg);
-        toast.warning(msg);
-      }
-    } catch (err) {
-      if (err.response?.status === 409) {
-        setAccess((prev) => ({ ...prev, reviewed: true }));
-        const msg = err.response?.data?.message || "Bạn đã đánh giá khóa học này rồi.";
-        setReviewMessage(msg);
-        toast.warning(msg);
-      } else {
-        const msg = err.response?.data?.message || "Không thể gửi đánh giá. Vui lòng thử lại.";
-        setReviewMessage(msg);
-        toast.error(msg);
-      }
-    } finally {
-      setSending(false);
-    }
-  }
-
   useEffect(() => {
     let active = true;
 
     const loadCourse = async () => {
       try {
-        const result = await getCourseById(courseId);
+        const [result, sections] = await Promise.all([
+          getCourseById(courseId),
+          getSectionsByCourse(courseId),
+        ]);
         if (!active) return;
         const viewer = signedIn ? await getCourseAccess(courseId) : null;
         if (active) {
-          setCourse(result);
+          setCourse({ ...result, sections });
           setAccess(viewer);
           setOpenSectionIds(
-            result.sections.length ? [result.sections[0].id] : [],
+            sections.length ? [sections[0].id] : [],
           );
         }
       } catch (err) {
@@ -245,60 +229,12 @@ const CourseDetail = ({ courseId, signedIn }) => {
             </div>
           </div>
 
-          {/* Đánh giá từ học viên */}
-          <div className="bg-white border border-zinc-200 rounded-lg p-6">
-            <h2 className="text-lg font-bold text-zinc-900 mb-4">
-              Đánh giá của học viên ({reviews.length})
-            </h2>
-            {access?.purchased && !access.isAuthor && !access.reviewed && (
-              <form onSubmit={handleReview} className="mb-6 space-y-3">
-                <label className="block text-sm font-medium">Điểm của bạn
-                  <select name="rating" defaultValue="" required className="ml-3 rounded border px-2 py-1">
-                    <option value="" disabled>Chọn số sao</option>
-                    {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} sao</option>)}
-                  </select>
-                </label>
-                <label className="block text-sm font-medium">Nhận xét (tùy chọn)
-                  <textarea name="comment" rows={3} className="mt-1 block w-full rounded border p-2" />
-                </label>
-                <button disabled={sending} className="rounded bg-blue-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                  {sending ? "Đang gửi…" : "Gửi đánh giá"}
-                </button>
-              </form>
-            )}
-            {reviewMessage && <p role="status" className="mb-4 text-sm">{reviewMessage}</p>}
-            <div className="space-y-4">
-              {reviews.length === 0 && (
-                <p className="text-sm text-zinc-500">
-                  Chưa có đánh giá cho khóa học này.
-                </p>
-              )}
-              {reviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="border-b border-zinc-100 pb-4 last:border-none"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-zinc-900">
-                      {rev.fullName}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {new Date(rev.created_at).toLocaleDateString("vi-VN")}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 my-1">
-                    {[...Array(rev.rating)].map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm text-zinc-700">{rev.comment}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CourseReviews
+            courseId={courseId}
+            reviews={reviews}
+            canReview={access?.purchased && !access.isAuthor && !access.reviewed}
+            onReviewsChange={(reviews) => setCourse((current) => ({ ...current, reviews }))}
+          />
         </div>
 
         {/* Cột phải: Box đăng ký mua */}
@@ -322,26 +258,7 @@ const CourseDetail = ({ courseId, signedIn }) => {
               </p>
 
               <div className="mt-5 space-y-3">
-                {access?.isAuthor ? <p className="text-sm font-semibold">Bạn là giảng viên của khóa học này.</p>
-                  : access?.purchased ? (
-                    firstLesson ? (
-                      <Link to={`/lessons/${firstLesson.id}`} className="block w-full rounded bg-blue-900 py-3 text-center text-sm font-semibold text-white hover:bg-blue-800">
-                        Vào học
-                      </Link>
-                    ) : <p className="text-sm font-semibold">Chưa có bài học</p>
-                  )
-                  : <>
-                <BuyCourseButton
-                  courseId={course.id}
-                  className="w-full rounded bg-blue-900 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
-                />
-                <AddToCartButton
-                  courseId={course.id}
-                  className="w-full py-2.5 border border-zinc-900 text-zinc-900 font-semibold text-sm rounded flex items-center justify-center gap-2 hover:bg-zinc-50 disabled:opacity-50"
-                >
-                  <ShoppingCart className="w-4 h-4" />
-                </AddToCartButton>
-                  </>}
+                <CourseActions access={access} courseId={course.id} firstLesson={firstLesson} />
               </div>
 
               <ul className="mt-6 space-y-2 text-xs text-zinc-600 border-t border-zinc-100 pt-4">

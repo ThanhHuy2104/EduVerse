@@ -61,3 +61,14 @@ export const getCourseOwnerBySectionId = async (sectionId) => {
 
     return rows[0];
 };
+
+export const getCourseOwnerByLessonId = async (lessonId) => {
+    const [rows] = await pool.query(
+        `SELECT c.author_id FROM lessons l
+         JOIN sections s ON s.id = l.section_id
+         JOIN courses c ON c.id = s.course_id
+         WHERE l.id = ?`,
+        [lessonId],
+    );
+    return rows[0];
+};

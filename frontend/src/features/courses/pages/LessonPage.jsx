@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,166 +10,14 @@ import {
   Circle,
   PanelRightClose,
   PanelRightOpen,
-  Play,
-  Pause,
-  Rewind,
-  FastForward,
 } from 'lucide-react';
 
-import { getCourseById, getLessonVideo } from '../services/course.service.js';
+import { getCourseById } from '../services/course.service.js';
+import { completeLesson, getCourseProgress, getLessonVideo } from '../services/lesson.service.js';
+import { getSectionsByCourse } from '../services/section.service.js';
 import ErrorPage from '../../../pages/ErrorPage.jsx';
 
-const formatTime = (seconds) => {
-  const total = Math.floor(Number.isFinite(seconds) ? seconds : 0);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
-const PlaybackControls = ({ ready, playing, elapsed, duration, onToggle, onSeek }) => {
-  const canSeek = ready && Number.isFinite(duration) && duration > 0;
-  const buttonClass = 'rounded p-2 hover:bg-zinc-800 disabled:opacity-40';
-  const playLabel = playing ? 'Tạm dừng' : 'Phát video';
-  return (
-    <div className="px-4 py-2">
-      <input type="range" aria-label="Vị trí phát video" aria-valuetext={formatTime(elapsed)}
-        min={0} max={canSeek ? duration : 0} step="any" value={canSeek ? Math.min(elapsed, duration) : 0}
-        disabled={!canSeek} onChange={(event) => onSeek(Number(event.target.value))}
-        className="block w-full cursor-pointer accent-blue-400" />
-      <div className="mt-1 flex items-center gap-1">
-        <button type="button" className={buttonClass} title="Lùi 10 giây" aria-label="Lùi 10 giây"
-          disabled={!canSeek} onClick={() => onSeek(Math.max(0, elapsed - 10))}><Rewind size={18} /></button>
-        <button type="button" className={buttonClass} title={playLabel} aria-label={playLabel}
-          disabled={!ready} onClick={onToggle}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>
-        <button type="button" className={buttonClass} title="Tiến 10 giây" aria-label="Tiến 10 giây"
-          disabled={!canSeek} onClick={() => onSeek(Math.min(duration, elapsed + 10))}><FastForward size={18} /></button>
-        <span className="ml-2 text-xs tabular-nums">{formatTime(elapsed)} / {duration > 0 && Number.isFinite(duration) ? formatTime(duration) : '--:--'}</span>
-      </div>
-    </div>
-  );
-}
-
-const YouTubeVideo = ({ id, start, title }) => {
-  const container = useRef(null);
-  const player = useRef(null);
-  const [ready, setReady] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [elapsed, setElapsed] = useState(start);
-  const [duration, setDuration] = useState(0);
-  useEffect(() => {
-    let active = true;
-    let timer;
-    const syncTime = (video) => {
-      setElapsed(video.getCurrentTime() || 0);
-      setDuration(video.getDuration() || 0);
-    }
-    const frame = document.createElement('iframe');
-    frame.className = 'h-full w-full';
-    frame.title = title;
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-    frame.allowFullscreen = true;
-    frame.src = `https://www.youtube.com/embed/${id}?controls=1&enablejsapi=1&start=${start}&origin=${encodeURIComponent(window.location.origin)}`;
-    container.current.append(frame);
-    function initializePlayer() {
-      if (!active || player.current) return;
-      const YT = window.YT;
-      player.current = new YT.Player(frame, {
-        events: {
-          onReady({ target }) {
-            if (!active) return;
-            setReady(true);
-            syncTime(target);
-          },
-          onStateChange({ target, data }) {
-            if (!active) return;
-            clearInterval(timer);
-            const isPlaying = data === YT.PlayerState.PLAYING;
-            setPlaying(isPlaying);
-            syncTime(target);
-            if (isPlaying) timer = setInterval(() => syncTime(target), 250);
-          },
-        },
-      });
-    }
-    if (window.YT?.Player) {
-      initializePlayer();
-    } else {
-      window.addEventListener('youtube-api-ready', initializePlayer);
-      const src = 'https://www.youtube.com/iframe_api';
-      if (!document.querySelector(`script[src="${src}"]`)) {
-        window.onYouTubeIframeAPIReady = () => window.dispatchEvent(new Event('youtube-api-ready'));
-        const script = document.createElement('script');
-        script.src = src;
-        script.onerror = () => script.remove();
-        document.head.append(script);
-      }
-    }
-    return () => {
-      active = false;
-      window.removeEventListener('youtube-api-ready', initializePlayer);
-      clearInterval(timer);
-      player.current?.destroy();
-      player.current = null;
-      frame.remove();
-    };
-  }, [id, start, title]);
-
-  return (
-    <>
-      <div ref={container} className="aspect-video w-full" />
-      <PlaybackControls ready={ready} playing={playing} elapsed={elapsed} duration={duration}
-        onToggle={() => playing ? player.current.pauseVideo() : player.current.playVideo()}
-        onSeek={(time) => { player.current.seekTo(time, true); setElapsed(time); }} />
-    </>
-  );
-}
-
-const LessonVideo = ({ source, title }) => {
-  const video = useRef(null);
-  const [ready, setReady] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [duration, setDuration] = useState(0);
-  let url;
-  try {
-    url = new URL(source);
-  } catch {
-    return <p role="alert" className="p-6">Đường dẫn video không hợp lệ.</p>;
-  }
-  if (!['https:', 'http:'].includes(url.protocol)) {
-    return <p role="alert" className="p-6">Đường dẫn video không hợp lệ.</p>;
-  }
-
-  async function togglePlayback() {
-    if (playing) {
-      video.current.pause();
-      return;
-    }
-    try {
-      await video.current.play();
-    } catch {
-      setPlaying(false);
-    }
-  }
-
-  const host = url.hostname.replace(/^www\./, '');
-  if (['youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) {
-    const id = url.searchParams.get('v') || url.pathname.split('/').filter(Boolean).pop();
-    if (!/^[\w-]{11}$/.test(id || '')) return <p role="alert" className="p-6">Liên kết YouTube không hợp lệ.</p>;
-    const start = parseInt(url.searchParams.get('start') || url.searchParams.get('t'), 10) || 0;
-    return <YouTubeVideo id={id} start={start} title={title} />;
-  }
-  return (
-    <>
-      <video ref={video} className="aspect-video w-full" src={url.href} controls playsInline
-        preload="metadata" aria-label={title} onLoadedMetadata={() => setReady(true)}
-        onDurationChange={(event) => setDuration(event.currentTarget.duration)}
-        onTimeUpdate={(event) => setElapsed(event.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-      <PlaybackControls ready={ready} playing={playing} elapsed={elapsed} duration={duration}
-        onToggle={togglePlayback}
-        onSeek={(time) => { video.current.currentTime = time; setElapsed(time); }} />
-    </>
-  );
-}
+import LessonVideo from '../components/LessonVideo.jsx';
 
 const LessonPage = () => {
   const { lessonId } = useParams();
@@ -177,6 +25,7 @@ const LessonPage = () => {
   const [video, setVideo] = useState(null);
   const [error, setError] = useState(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [courseProgress, setCourseProgress] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -184,9 +33,14 @@ const LessonPage = () => {
       try {
         const media = await getLessonVideo(lessonId);
         if (!active) return;
-        const detail = await getCourseById(media.course_id);
+        const [detail, sections] = await Promise.all([
+          getCourseById(media.course_id),
+          getSectionsByCourse(media.course_id),
+        ]);
+        const progress = await getCourseProgress(media.course_id).catch(() => null);
         if (active) {
-          setCourse(detail);
+          setCourse({ ...detail, sections });
+          setCourseProgress(progress);
           setVideo({ lessonId, source: media.video_url });
           setError(null);
         }
@@ -227,21 +81,23 @@ const LessonPage = () => {
   const currentIndex = lessons.findIndex((lesson) => String(lesson.id) === lessonId);
   if (currentIndex < 0) return <p role="status">Đang tải bài học…</p>;
   return <CoursePlayer key={course.id} course={course} lessons={lessons} currentIndex={currentIndex}
-    source={video?.lessonId === lessonId ? video.source : null} />;
+    source={video?.lessonId === lessonId ? video.source : null} progress={courseProgress}
+    onProgressChange={setCourseProgress} />;
 }
 
-const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
+const CoursePlayer = ({ course, lessons, currentIndex, source, progress, onProgressChange }) => {
   const navigate = useNavigate();
   const currentLesson = lessons[currentIndex];
-  const [completedIds, setCompletedIds] = useState([]);
+  const [pendingLessonId, setPendingLessonId] = useState(null);
+  const [progressError, setProgressError] = useState('');
   const [openSectionIds, setOpenSectionIds] = useState([currentLesson.sectionId]);
   const [showSidebar, setShowSidebar] = useState(true);
 
-  const prevLesson = currentIndex > 0 ? lessons[currentIndex - 1] : null;
-  const nextLesson =
-    currentIndex < lessons.length - 1 ? lessons[currentIndex + 1] : null;
+  const prevLesson = lessons[currentIndex - 1];
+  const nextLesson = lessons[currentIndex + 1];
 
-  const progressPercent = Math.round((completedIds.length / lessons.length) * 100);
+  const completedIds = (progress?.completedLessonIds || []).map(Number);
+  const progressPercent = lessons.length ? Math.round((completedIds.length / lessons.length) * 100) : 0;
   const isCurrentCompleted = completedIds.includes(currentLesson.id);
 
   const handleSelectLesson = (id) => {
@@ -250,10 +106,18 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
     navigate(`/lessons/${id}`);
   };
 
-  const handleToggleComplete = (id) => {
-    setCompletedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const handleMarkComplete = async (id) => {
+    if (completedIds.includes(Number(id)) || pendingLessonId !== null) return;
+    setPendingLessonId(id);
+    setProgressError('');
+    try {
+      const updatedProgress = await completeLesson(course.id, id);
+      onProgressChange(updatedProgress);
+    } catch (error) {
+      setProgressError(error.response?.data?.message || 'Không lưu được tiến độ học. Vui lòng thử lại.');
+    } finally {
+      setPendingLessonId(null);
+    }
   };
 
   const handleToggleSection = (sectionId) => {
@@ -308,6 +172,8 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
         </div>
       </div>
 
+      {progressError && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{progressError}</p>}
+
       {/* Bố cục chính: Trình phát video + Sidebar nội dung khóa học */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Cột trái: Video + Điều hướng bài học + Tổng quan */}
@@ -343,15 +209,16 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
 
               <button
                 type="button"
-                onClick={() => handleToggleComplete(currentLesson.id)}
+                onClick={() => handleMarkComplete(currentLesson.id)}
+                disabled={isCurrentCompleted || pendingLessonId !== null}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                   isCurrentCompleted
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                    : 'bg-white text-zinc-900 hover:bg-zinc-200'
+                    ? 'cursor-default bg-emerald-600 text-white'
+                    : 'bg-white text-zinc-900 hover:bg-zinc-200 disabled:cursor-wait disabled:opacity-60'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                {isCurrentCompleted ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
+                {isCurrentCompleted ? 'Đã hoàn thành' : pendingLessonId === currentLesson.id ? 'Đang lưu…' : 'Đánh dấu hoàn thành'}
               </button>
             </div>
           </div>
@@ -374,7 +241,7 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
               {course.sections.map((section) => {
                 const isOpen = openSectionIds.includes(section.id);
                 const doneInSection = section.lessons.filter((l) =>
-                  completedIds.includes(l.id)
+                  completedIds.includes(Number(l.id))
                 ).length;
 
                 return (
@@ -401,7 +268,7 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
                       <ul className="divide-y divide-zinc-100">
                         {section.lessons.map((lesson) => {
                           const isActive = lesson.id === currentLesson.id;
-                          const isDone = completedIds.includes(lesson.id);
+                          const isDone = completedIds.includes(Number(lesson.id));
 
                           return (
                             <li
@@ -412,9 +279,10 @@ const CoursePlayer = ({ course, lessons, currentIndex, source }) => {
                             >
                               <button
                                 type="button"
-                                onClick={() => handleToggleComplete(lesson.id)}
+                                onClick={() => handleMarkComplete(lesson.id)}
+                                disabled={isDone || pendingLessonId !== null}
                                 aria-label={`Đánh dấu hoàn thành ${lesson.title}`}
-                                className="mt-0.5 shrink-0 cursor-pointer text-zinc-400 hover:text-blue-900"
+                                className="mt-0.5 shrink-0 cursor-pointer text-zinc-400 hover:text-blue-900 disabled:cursor-default"
                               >
                                 {isDone ? (
                                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />

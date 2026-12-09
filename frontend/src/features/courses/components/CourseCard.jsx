@@ -1,11 +1,33 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
 import { formatVND } from "../../../data/mockData.js";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
+import { getCourseProgress } from "../services/lesson.service.js";
 
 const CourseCard = ({ course, purchased, firstLessonId }) => {
   const navigate = useNavigate();
+  const [progress, setProgress] = useState(null);
+
+  useEffect(() => {
+    if (!purchased) {
+      setProgress(null);
+      return undefined;
+    }
+
+    let active = true;
+    setProgress(null);
+    getCourseProgress(course.id)
+      .then((data) => {
+        if (active) setProgress(data);
+      })
+      .catch(() => {
+        if (active) setProgress({ progressPercent: 0, unavailable: true });
+      });
+
+    return () => { active = false; };
+  }, [course.id, purchased]);
 
   const handleOpenDetail = () => {
     navigate(`/courses/${course.id}`);
@@ -14,9 +36,9 @@ const CourseCard = ({ course, purchased, firstLessonId }) => {
   return (
     <div
       onClick={handleOpenDetail}
-      className="flex w-full max-w-xl cursor-pointer flex-col overflow-hidden rounded-2xl border border-blue-900 bg-white transition hover:shadow-md"
+      className="flex w-full max-w-xl cursor-pointer flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:shadow-md"
     >
-      <div className="relative h-52 w-full shrink-0 overflow-hidden bg-blue-900 md:h-48 xl:h-40">
+      <div className="relative h-52 w-full shrink-0 overflow-hidden bg-slate-50 md:h-48 xl:h-40">
         {course.thumbnail_url && (
           <img
             src={course.thumbnail_url}
@@ -36,7 +58,34 @@ const CourseCard = ({ course, purchased, firstLessonId }) => {
           <h3 className="line-clamp-2 text-sm font-bold leading-snug text-zinc-950">
             {course.title}
           </h3>
-          <p className="mt-2 text-[11px] text-zinc-500">{course.instructor}</p>
+          <p className="mt-2 text-[11px] text-zinc-600">{course.instructor}</p>
+
+          {purchased && (
+            <div className="mt-3" aria-label="Tiến độ học tập">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="font-medium text-zinc-600">Tiến độ hoàn thành</span>
+                <span className="font-semibold text-blue-900">
+                  {progress ? `${progress.progressPercent}%` : '…'}
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={`Tiến độ khóa học ${course.title}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress?.progressPercent ?? 0}
+                className="h-2 overflow-hidden rounded-full bg-zinc-200"
+              >
+                <div
+                  className="h-full rounded-full bg-blue-900 transition-[width]"
+                  style={{ width: `${progress?.progressPercent ?? 0}%` }}
+                />
+              </div>
+              {progress?.unavailable && (
+                <p className="mt-1 text-[10px] text-zinc-500">Chưa tải được tiến độ</p>
+              )}
+            </div>
+          )}
 
           <div className="mt-3 flex items-center gap-2 text-[11px]">
             <span className="font-bold text-zinc-950">{course.rating}</span>

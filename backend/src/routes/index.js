@@ -6,6 +6,8 @@ import userRoutes from '../modules/users/user.route.js';
 import aiRoutes from '../modules/ai/ai.route.js';
 import reviewRoutes from '../modules/reviews/review.route.js';
 import cartRoutes from '../modules/cart/cart.route.js';
+import sectionRoutes from '../modules/sections/section.route.js';
+import lessonRoutes from '../modules/lessons/lesson.route.js';
 const router = express.Router();
 
 router.use('/auth', authRoutes);
@@ -15,5 +17,7 @@ router.use('/user', userRoutes);
 router.use('/ai', aiRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/cart', cartRoutes);
+router.use('/sections', sectionRoutes);
+router.use('/lessons', lessonRoutes);
 
 export default router;

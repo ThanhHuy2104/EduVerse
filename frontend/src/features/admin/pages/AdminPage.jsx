@@ -1,7 +1,7 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AuthContext } from '../../../contexts/AuthContext.jsx';
+import { useAuth } from '../../../hooks/useAuth.js';
 import {
   BookOpen,
   CheckCircle2,
@@ -31,7 +31,7 @@ const STATUS_BADGE = {
 
 const AdminPage = () => {
   const navigate = useNavigate();
-  const { Logout } = useContext(AuthContext);
+  const { Logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [courses, setCourses] = useState([]);
   const [listStatus, setListStatus] = useState('loading');
@@ -41,19 +41,19 @@ const AdminPage = () => {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     async function loadCourses() {
       try {
-        const data = await getAdminCourses(controller.signal);
-        if (controller.signal.aborted) return;
+        const data = await getAdminCourses();
+        if (!active) return;
         setCourses(data);
         setListStatus('ready');
       } catch {
-        if (!controller.signal.aborted) setListStatus('error');
+        if (active) setListStatus('error');
       }
     }
     loadCourses();
-    return () => controller.abort();
+    return () => { active = false; };
   }, []);
 
   const handleLogout = async () => {

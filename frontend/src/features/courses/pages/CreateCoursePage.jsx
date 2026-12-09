@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { createCourse, createSection, createLesson, getCourseCategories } from '../services/course.service.js'
+import { createCourse, getCourseCategories } from '../services/course.service.js'
+import { createSection } from '../services/section.service.js'
+import { createLesson } from '../services/lesson.service.js'
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal focus:border-blue-800'
 const panelClass = 'space-y-4 rounded-xl border border-zinc-200 bg-white p-5'
@@ -18,13 +20,13 @@ export default function CreateCoursePage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const controller = new AbortController()
+    let active = true
     async function loadCategories() {
       try {
-        const rows = await getCourseCategories(controller.signal)
-        if (!controller.signal.aborted) setCategories(rows)
+        const rows = await getCourseCategories()
+        if (active) setCategories(rows)
       } catch {
-        if (!controller.signal.aborted) {
+        if (active) {
           const msg = 'Không tải được danh mục. Vui lòng tải lại trang.'
           setError(msg)
           toast.error(msg)
@@ -32,7 +34,7 @@ export default function CreateCoursePage() {
       }
     }
     loadCategories()
-    return () => controller.abort()
+    return () => { active = false; }
   }, [])
 
   function updateSection(id, field, value) {

@@ -20,8 +20,9 @@ export const deleteCourse = async (courseId) => {
     if (!result.affectedRows) throw new AppError('Không tìm thấy khóa học.', 404);
 };
 // Lấy danh sách khóa học đã duyệt.
-export const getCourses = async () => {
-    return await courseRepository.getCourses();
+export const getCourses = async (keyword = '') => {
+    if (typeof keyword !== 'string') throw new AppError('Vui lòng gửi một từ khóa tìm kiếm.', 400);
+    return courseRepository.getCourses(keyword.trim());
 };
 
 // Lấy chi tiết khóa học cùng chương và bài học.
@@ -50,15 +51,15 @@ export const createCourse = async (courseData) => {
 export const updateCourse = async (courseId, courseData) => {
     let result;
     try {
-        result = await courseRepository.updateCourse(courseId, courseData);
+        if (Object.keys(courseData).length) {
+            result = await courseRepository.updateCourse(courseId, courseData);
+            if (!result.affectedRows) throw new AppError('Không tìm thấy khóa học.', 404);
+        }
     } catch (error) {
         if (error.code === 'ER_NO_REFERENCED_ROW_2') {
             throw new AppError('Danh mục hoặc tác giả không tồn tại.', 400);
         }
         throw error;
-    }
-    if (result.affectedRows === 0) {
-        throw new AppError('Không tìm thấy khóa học.', 404);
     }
     return result;
 };
@@ -72,39 +73,3 @@ export const approveCourse = async (courseId) => {
     return result;
 };
 
-// Thêm chương mới vào khóa học.
-export const createSection = async (courseId, sectionData) => {
-    try {
-        return await courseRepository.createSection(courseId, sectionData);
-    } catch (error) {
-        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-            throw new AppError('Không tìm thấy khóa học.', 404);
-        }
-        throw error;
-    }
-};
-
-// Thêm bài giảng video vào chương.
-export const createLesson = async (sectionId, lessonData) => {
-    try {
-        return await courseRepository.createLesson(sectionId, lessonData);
-    } catch (error) {
-        if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-            throw new AppError('Chương không tồn tại.', 404);
-        }
-        throw error;
-    }
-};
-
-// Lấy video bài giảng của khóa học đã duyệt.
-export const getLessonVideo = async (userId, lessonId) => {
-    const lessonVideo = await courseRepository.getLessonVideo(userId, lessonId);
-    if (!lessonVideo) {
-        throw new AppError('Không tìm thấy bài giảng.', 404);
-    }
-
-    if(lessonVideo.enrollment_id == null) {
-        throw new AppError('Bạn cần đăng ký khóa học để xem video', 403);
-    }
-    return lessonVideo;
-};

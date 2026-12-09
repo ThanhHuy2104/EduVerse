@@ -1,9 +1,9 @@
-import * as courseService from './course.service.js';
+﻿import * as courseService from './course.service.js';
 import { AppError } from '../../utils/appError.util.js';
 
 function parseCourseId(value) {
     const id = Number(value);
-    if (!Number.isSafeInteger(id) || id < 1) throw new AppError('ID khóa học không hợp lệ.', 400);
+    if (!Number.isSafeInteger(id) || id < 1) throw new AppError('ID khĂ³a há»c khĂ´ng há»£p lá»‡.', 400);
     return id;
 }
 
@@ -68,24 +68,24 @@ export const getAuthoredCourses = async (req, res, next) => {
     }
 };
 
-// Lấy danh sách khóa học đã duyệt.
+// Láº¥y danh sĂ¡ch khĂ³a há»c Ä‘Ă£ duyá»‡t.
 export const getCourses = async (req, res, next) => {
     try {
-        const courses = await courseService.getCourses();
+        const courses = await courseService.getCourses(req.query.q);
         res.json({ status: 'success', data: courses });
     } catch (error) {
         next(error);
     }
 };
 
-// Lấy chi tiết khóa học cùng chương và bài học.
+// Láº¥y chi tiáº¿t khĂ³a há»c cĂ¹ng chÆ°Æ¡ng vĂ  bĂ i há»c.
 export const getCourseById = async (req, res, next) => {
     try {
         const courseId = Number(req.params.courseId);
         if (!Number.isSafeInteger(courseId) || courseId < 1) {
             return res
                 .status(400)
-                .json({ status: 'fail', message: 'ID khóa học không hợp lệ.' });
+                .json({ status: 'fail', message: 'ID khĂ³a há»c khĂ´ng há»£p lá»‡.' });
         }
         const courseData = await courseService.getCourseById(courseId);
         res.json({ status: 'success', data: courseData });
@@ -94,7 +94,7 @@ export const getCourseById = async (req, res, next) => {
     }
 };
 
-// Tạo khóa học mới với trạng thái PENDING.
+// Táº¡o khĂ³a há»c má»›i vá»›i tráº¡ng thĂ¡i PENDING.
 export const createCourse = async (req, res, next) => {
     try {
         const course = await courseService.createCourse({...req.body, author_id: req.userId});
@@ -104,14 +104,14 @@ export const createCourse = async (req, res, next) => {
     }
 };
 
-// Cập nhật thông tin khóa học.
+// Cáº­p nháº­t thĂ´ng tin khĂ³a há»c.
 export const updateCourse = async (req, res, next) => {
     try {
         const courseId = Number(req.params.courseId);
         if (!Number.isSafeInteger(courseId) || courseId < 1) {
             return res
                 .status(400)
-                .json({ status: 'fail', message: 'ID khóa học không hợp lệ.' });
+                .json({ status: 'fail', message: 'ID khĂ³a há»c khĂ´ng há»£p lá»‡.' });
         }
         const courseData = req.body;
         const course = await courseService.updateCourse(courseId, courseData);
@@ -121,67 +121,17 @@ export const updateCourse = async (req, res, next) => {
     }
 };
 
-// Duyệt khóa học sang trạng thái APPROVED.
+// Duyá»‡t khĂ³a há»c sang tráº¡ng thĂ¡i APPROVED.
 export const approveCourse = async (req, res, next) => {
     try {
         const courseId = Number(req.params.courseId);
         if (!Number.isSafeInteger(courseId) || courseId < 1) {
             return res
                 .status(400)
-                .json({ status: 'fail', message: 'ID khóa học không hợp lệ.' });
+                .json({ status: 'fail', message: 'ID khĂ³a há»c khĂ´ng há»£p lá»‡.' });
         }
         const course = await courseService.approveCourse(courseId);
         res.json({ status: 'success', data: course });
-    } catch (error) {
-        next(error);
-    }
-};
-
-// Thêm chương mới vào khóa học.
-export const createSection = async (req, res, next) => {
-    try {
-        const courseId = Number(req.params.courseId);
-        if (!Number.isSafeInteger(courseId) || courseId < 1) {
-            return res
-                .status(400)
-                .json({ status: 'fail', message: 'ID khóa học không hợp lệ.' });
-        }
-        const sectionData = req.body;
-        const section = await courseService.createSection(courseId, sectionData);
-        res.status(201).json({ status: 'success', data: section });
-    } catch (error) {
-        next(error);
-    }
-};
-
-// Thêm bài giảng video vào chương.
-export const createLesson = async (req, res, next) => {
-    try {
-        const sectionId = Number(req.params.sectionId);
-        if (!Number.isSafeInteger(sectionId) || sectionId < 1) {
-            return res
-                .status(400)
-                .json({ status: 'fail', message: 'ID chương không hợp lệ.' });
-        }
-        const lessonData = req.body;
-        const lesson = await courseService.createLesson(sectionId, lessonData);
-        res.status(201).json({ status: 'success', data: lesson });
-    } catch (error) {
-        next(error);
-    }
-};
-
-// Trả thông tin video bài giảng công khai.
-export const getLessonVideo = async (req, res, next) => {
-    try {
-        const lessonId = Number(req.params.lessonId);
-        if (!Number.isSafeInteger(lessonId) || lessonId < 1) {
-            return res
-                .status(400)
-                .json({ status: 'fail', message: 'ID bài giảng không hợp lệ.' });
-        }
-        const lessonVideo = await courseService.getLessonVideo(req.userId, lessonId);
-        res.json({ status: 'success', data: { video_url: lessonVideo.video_url, course_id: lessonVideo.course_id } });
     } catch (error) {
         next(error);
     }

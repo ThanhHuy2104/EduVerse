@@ -149,7 +149,6 @@ async function seedDatabase() {
   const password = await bcrypt.hash('123456', 10);
   const db = await pool.getConnection();
   try {
-    await db.beginTransaction();
     const admin = await accountId(db, 'admin@eduverse.vn', 'Quản Trị Viên EduVerse', 'ADMIN', password);
     const users = [];
     for (const [index, name] of authors.entries()) {
@@ -184,11 +183,7 @@ async function seedDatabase() {
         [userId, courseId],
       );
     }
-    await db.commit();
     console.log(`Đã seed 1 admin, ${users.length} user, ${categories.size} danh mục, ${courseIds.length} khóa học, ${chapterCount} chương và ${chapterCount * 3} bài video.`);
-  } catch (error) {
-    await db.rollback();
-    throw error;
   } finally {
     db.release();
   }

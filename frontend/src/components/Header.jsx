@@ -1,13 +1,13 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { AuthContext } from '../contexts/AuthContext.jsx'
+import { useAuth } from '../hooks/useAuth.js'
 
 const Header = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { isAuthenticated, Logout } = useContext(AuthContext)
+  const { isAuthenticated, Logout } = useAuth()
   const [loggingOut, setLoggingOut] = useState(false)
   const queryFromUrl = new URLSearchParams(location.search).get('q') || ''
   const [searchText, setSearchText] = useState(queryFromUrl)
@@ -78,7 +78,7 @@ const Header = () => {
             type="text"
             value={searchText}
             onChange={handleSearchChange}
-            placeholder="Tìm kiếm khóa học lập trình..."
+            aria-label="Tìm kiếm khóa học" placeholder="Tìm kiếm khóa học lập trình..."
             className="w-full rounded-md border border-zinc-300 bg-zinc-50 py-2 pl-10 pr-9 text-sm focus:border-blue-900 focus:bg-white focus:outline-none"
           />
           {searchText && (

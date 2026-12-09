@@ -1,5 +1,4 @@
 import pool from "../../config/db.js";
-import { AppError } from "../../utils/appError.util.js";
 
 export const getCourseAccess = async (courseId, userId) => {
   const [[row]] = await pool.execute(
@@ -30,20 +29,9 @@ export const getAdminCourses = async () => {
 };
 
 export const deleteCourse = async (courseId) => {
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
-    await connection.execute('SELECT id FROM courses WHERE id = ? FOR UPDATE', [courseId]);
-    await connection.execute('DELETE FROM enrollments WHERE course_id = ?', [courseId]);
-    const [result] = await connection.execute('DELETE FROM courses WHERE id = ?', [courseId]);
-    await connection.commit();
-    return result;
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
+  await pool.execute('DELETE FROM enrollments WHERE course_id = ?', [courseId]);
+  const [result] = await pool.execute('DELETE FROM courses WHERE id = ?', [courseId]);
+  return result;
 };
 
 export const getAuthoredCourses = async (authorId) => {
@@ -62,8 +50,11 @@ export const getAuthoredCourses = async (authorId) => {
 };
 
 // Lấy danh sách khóa học đã duyệt.
-export const getCourses = async () => {
-  const [courses] = await pool.query(
+export const getCourses = async (keyword = '') => {
+  const searchCondition = keyword
+    ? 'AND (LOCATE(?, c.title) > 0 OR LOCATE(?, u.full_name) > 0 OR LOCATE(?, cat.name) > 0)'
+    : '';
+  const [courses] = await pool.execute(
     `SELECT c.*, cat.name AS category, u.full_name AS instructor,
             COALESCE(r.rating, 0) AS rating, COALESCE(r.reviewCount, 0) AS reviewCount,
             (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS students
@@ -74,8 +65,9 @@ export const getCourses = async () => {
        SELECT course_id, ROUND(AVG(rating), 1) AS rating, COUNT(*) AS reviewCount
        FROM reviews GROUP BY course_id
      ) r ON r.course_id = c.id
-     WHERE c.status = 'APPROVED'
+     WHERE c.status = 'APPROVED' ${searchCondition}
      ORDER BY c.id`,
+    keyword ? [keyword, keyword, keyword] : [],
   );
   return courses;
 };
@@ -92,26 +84,7 @@ export const getCourseById = async (courseId, { approvedOnly = true } = {}) => {
   const course = courses[0];
   if (!course) return null;
   
-  const [sections] = await pool.query(
-    "SELECT * FROM sections WHERE course_id = ? ORDER BY order_index, id", 
-    [courseId]
-  );
-
-  const [lessons] = await pool.query(
-    `SELECT l.id, l.section_id, l.title, l.order_index
-    FROM lessons AS l
-    JOIN sections AS s ON s.id = l.section_id
-    WHERE s.course_id = ?
-    ORDER BY l.order_index, l.id`, 
-    [courseId]
-  );
-
-  return {
-    ...course, 
-    sections: sections.map((section) => ({
-      ...section,
-      lessons: lessons.filter((lesson) => lesson.section_id === section.id)
-  }))}
+  return course;
 };
 
 // Tạo khóa học mới với trạng thái PENDING.
@@ -126,44 +99,11 @@ export const createCourse = async (courseData) => {
 };
 
 // Cập nhật thông tin khóa học.
-export const updateCourse = async (courseId, { sectionTitles, lessonTitles, ...courseData }) => {
-  if (sectionTitles || lessonTitles) {
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      const [[course]] = await connection.execute('SELECT id FROM courses WHERE id = ? FOR UPDATE', [courseId]);
-      if (!course) throw new AppError('Không tìm thấy khóa học.', 404);
-      if (Object.keys(courseData).length) {
-        await connection.query('UPDATE courses SET ? WHERE id = ?', [courseData, courseId]);
-      }
-      for (const section of sectionTitles || []) {
-        const [result] = await connection.execute(
-          'UPDATE sections SET title = ? WHERE id = ? AND course_id = ?', [section.title, section.id, courseId]
-        );
-        if (!result.affectedRows) throw new AppError('Không tìm thấy chương trong khóa học.', 404);
-      }
-      for (const lesson of lessonTitles || []) {
-        const [result] = await connection.execute(
-          `UPDATE lessons l JOIN sections s ON s.id = l.section_id SET l.title = ?
-           WHERE l.id = ? AND s.course_id = ?`, [lesson.title, lesson.id, courseId]
-        );
-        if (!result.affectedRows) throw new AppError('Không tìm thấy bài học trong khóa học.', 404);
-      }
-      await connection.commit();
-      return { affectedRows: 1 };
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
-  }
-  const [result] = await pool.query("UPDATE courses SET ? WHERE id = ?", [
-    courseData,
-    courseId,
-  ]);
+export const updateCourse = async (courseId, courseData) => {
+  const [result] = await pool.query('UPDATE courses SET ? WHERE id = ?', [courseData, courseId]);
   return result;
 };
+
 
 // Duyệt khóa học sang trạng thái APPROVED.
 export const approveCourse = async (courseId) => {
@@ -174,34 +114,3 @@ export const approveCourse = async (courseId) => {
   return result;
 };
 
-// Thêm chương mới vào khóa học.
-export const createSection = async (courseId, sectionData) => {
-  const [result] = await pool.query(
-    "INSERT INTO sections (course_id, title) VALUES (?, ?)",
-    [courseId, sectionData.title],
-  );
-  return result;
-};
-
-// Thêm bài giảng video vào chương.
-export const createLesson = async (sectionId, lessonData) => {
-  const [result] = await pool.query(
-    "INSERT INTO lessons (section_id, title, video_url) VALUES (?, ?, ?)",
-    [sectionId, lessonData.title, lessonData.video_url],
-  );
-  return result;
-};
-
-// Truy vấn video bài giảng thuộc khóa học công khai.
-export const getLessonVideo = async (userId, lessonId) => {
-  const [result] = await pool.query(
-    `SELECT l.video_url, s.course_id, e.id AS enrollment_id
-    FROM lessons AS l
-    JOIN sections AS s ON s.id = l.section_id
-    JOIN courses AS c ON c.id = s.course_id
-    LEFT JOIN enrollments AS e ON e.course_id = c.id AND e.user_id = ?
-    WHERE l.id = ? AND c.status = 'APPROVED'`,
-    [userId, lessonId],
-  );
-  return result[0];
-};
