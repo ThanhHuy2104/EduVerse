@@ -2,14 +2,16 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Flame } from 'lucide-react'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
 
+
+console.log(console.log(import.meta.env.VITE_API_URL))
 const HomePage = () => {
   return (
     <>
       <section className="relative left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 w-screen border-b border-zinc-200 bg-white py-12 text-zinc-900">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
           <div className="lg:pl-8">
-            <span className="inline-flex rounded-md bg-blue-50 px-3.5 py-2 text-[11px] font-semibold text-blue-900">
-              Nền tảng học lập trình trực tuyến
+            <span onClick={() => console.log(import.meta.env.VITE_API_URL)} className="inline-flex rounded-md bg-blue-50 px-3.5 py-2 text-[11px] font-semibold text-blue-900">
+              Nền tảng học lập trình trực tuyến 
             </span>
             <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
               Nâng cao kỹ năng lập trình với các khóa học thực chiến
