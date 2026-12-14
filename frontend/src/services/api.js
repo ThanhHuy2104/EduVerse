@@ -1,8 +1,8 @@
 import axios from "axios";
 
-// Các service dùng chung api này. Ví dụ: api.get("/courses") gọi http://localhost:3000/api/courses.
+// Các service dùng chung api này. VITE_API_URL được khai báo trong file env của frontend.
 const api = axios.create({
-  baseURL: "http://localhost:3000/api",
+  baseURL: import.meta.env.VITE_API_URL,
   // Báo cho backend biết phần thân của request mặc định có dạng JSON.
   headers: { "Content-Type": "application/json" },
   // Cho phép trình duyệt gửi cookie đến backend, kể cả khi frontend chạy ở cổng khác.
