@@ -10,7 +10,7 @@ const app = express();
 app.use(cors({
   origin: [
     'http://localhost:5173',
-    'https://edu-verse-nkst3eitm-huynh-thanh-huys-projects.vercel.app',
+    'https://edu-verse-ten-bay.vercel.app',
   ],
   credentials: true,
 }));
