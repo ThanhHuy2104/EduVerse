@@ -8,7 +8,9 @@
   "main": "server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "seed": "node seed.js",
+    "seed:reset": "node seed.js --reset"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

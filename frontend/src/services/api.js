@@ -1,7 +1,7 @@
 import axios from "axios";
 // Các service dùng chung api này. VITE_API_URL được khai báo trong file env của frontend.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: import.meta.env.VITE_API_URL_LOCAL,
   // Báo cho backend biết phần thân của request mặc định có dạng JSON.
   headers: { "Content-Type": "application/json" },
   // Cho phép trình duyệt gửi cookie đến backend, kể cả khi frontend chạy ở cổng khác.

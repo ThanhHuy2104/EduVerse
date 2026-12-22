@@ -1,58 +1,101 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Flame } from 'lucide-react'
+import { ArrowRight, Flame, Sparkles } from 'lucide-react'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
+import { getCourses } from '../features/courses/services/course.service.js'
 
-
-console.log(console.log(import.meta.env.VITE_API_URL))
 const HomePage = () => {
+  const [heroCourses, setHeroCourses] = useState(null)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadHeroCourses() {
+      try {
+        const result = await getCourses()
+        if (active) setHeroCourses(result.courses.slice(0, 5))
+      } catch {
+        if (active) setHeroCourses([])
+      }
+    }
+
+    loadHeroCourses()
+    return () => { active = false }
+  }, [])
+
   return (
     <>
-      <section className="relative left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 w-screen border-b border-zinc-200 bg-white py-12 text-zinc-900">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
-          <div className="lg:pl-8">
-            <span onClick={() => console.log(import.meta.env.VITE_API_URL)} className="inline-flex rounded-md bg-blue-50 px-3.5 py-2 text-[11px] font-semibold text-blue-900">
-              Nền tảng học lập trình trực tuyến 
+      <section className="relative isolate left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 grid w-screen overflow-hidden bg-[radial-gradient(ellipse_at_15%_110%,rgb(73_161_255_/_30%),transparent_42%),linear-gradient(112deg,#101c3d_0%,#1b3976_48%,#102d56_100%)] text-white before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(circle_at_20%_30%,white_0_1px,transparent_2px),radial-gradient(circle_at_70%_60%,white_0_1px,transparent_2px)] before:bg-[length:54px_54px,81px_81px] before:opacity-[.15] after:pointer-events-none after:absolute after:-right-56 after:-top-[22rem] after:-z-10 after:h-[38rem] after:w-[38rem] after:rounded-full after:border after:border-white/15 after:shadow-[0_0_0_36px_rgb(255_255_255_/_4%),0_0_0_72px_rgb(255_255_255_/_3%)]">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-[10%] -top-48 -z-10 h-72 w-72 rounded-full bg-[#587ee8]/30 blur-[70px]" />
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-[-14rem] left-[53%] -z-10 h-72 w-72 rounded-full bg-[#38a9d6]/30 blur-[70px]" />
+        <div className="mx-auto grid min-h-[31rem] w-full max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:py-14">
+          <div className="relative z-10 max-w-[37rem] lg:pl-5">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#e3f4ff] bg-[#e3f4ff] px-4 py-2.5 text-[.72rem] font-bold tracking-[.08em] text-[#14284b]">
+              <Sparkles size={15} />
+              HỌC ĐÚNG KỸ NĂNG · ĐI XA HƠN
             </span>
-            <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-              Nâng cao kỹ năng lập trình với các khóa học thực chiến
+            <h1 className="mt-5 text-[clamp(2.8rem,5.6vw,4.5rem)] font-bold leading-[.91] tracking-[-.075em] text-[#f3f8ff] max-[639px]:text-[clamp(2.7rem,14vw,3.8rem)]">
+              Học cùng<br />
+              <span className="text-[.84em] tracking-[-.065em] text-[#9edbff]">EduVerse,</span><br />
+              vươn xa hơn.
             </h1>
-            <p className="mt-5 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:text-base">
-              Lộ trình bài bản từ Backend, Frontend đến Cơ sở dữ liệu và DevOps. Học mọi lúc,
-              thực hành trực tiếp trên dự án thật.
+            <p className="mt-5 max-w-[32rem] text-[clamp(.95rem,1.35vw,1.1rem)] leading-[1.7] text-[#e8f2ff]/[.82]">
+              Chọn một kỹ năng mới hôm nay. Xây dựng dự án thật và tiến gần hơn đến công việc bạn muốn.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                to="/courses"
-                className="rounded-xl bg-blue-900 px-5 py-3 text-xs font-semibold text-white hover:bg-blue-800"
-              >
-                Khóa học
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link to="/courses" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#e3f4ff] px-5 py-3 text-sm font-bold text-[#14284b] transition hover:-translate-y-0.5 hover:bg-[#bfe8ff] max-[639px]:min-h-[2.75rem] max-[639px]:px-4 max-[639px]:py-2.5 max-[639px]:text-xs">
+                Khám phá khóa học <ArrowRight size={18} />
               </Link>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chatbot'))}
-                className="cursor-pointer rounded-xl border border-zinc-200 bg-white px-5 py-3 text-xs font-semibold text-zinc-900 hover:bg-slate-50"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/35 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 max-[639px]:min-h-[2.75rem] max-[639px]:px-4 max-[639px]:py-2.5 max-[639px]:text-xs"
               >
-                Nhờ AI gợi ý lộ trình
+                Nhờ AI gợi ý
               </button>
             </div>
+            <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-[#a9e1ff]">
+              <span className="h-[.45rem] w-[.45rem] rounded-full bg-[#a9e1ff] shadow-[0_0_12px_#a9e1ff]" />
+              Học theo lộ trình · Thực hành qua dự án
+            </div>
           </div>
-          <div aria-hidden="true" className="w-full min-w-0 max-w-lg overflow-hidden rounded-xl border border-zinc-200 bg-zinc-900 shadow-xl shadow-zinc-900/10 lg:justify-self-center">
-            <div className="flex items-center gap-2 border-b border-white/10 bg-zinc-800 px-5 py-3">
-              <span className="size-2 rounded-full bg-zinc-500" />
-              <span className="size-2 rounded-full bg-zinc-400" />
-              <span className="size-2 rounded-full bg-zinc-300" />
-              <span className="ml-3 font-mono text-xs text-slate-400">courses.route.js</span>
-            </div>
-            <div className="flex gap-4 px-4 py-5 font-mono text-xs leading-6 sm:gap-5 sm:px-6 sm:text-sm sm:leading-7">
-              <pre className="select-none border-r border-white/10 pr-3 text-right text-slate-500">{'1\n2\n3\n4\n5\n6\n7'}</pre>
-              <pre className="min-w-0 overflow-x-auto text-slate-200"><code>
-                {'router.'}<span className="text-blue-200">get</span>{'('}<span className="text-white">'/courses'</span>{',\n  '}
-                <span className="text-blue-300">async</span>{' (req, res) => {\n    '}
-                <span className="text-blue-300">const</span>{' courses = '}
-                <span className="text-blue-300">await</span>{'\n      Course.'}<span className="text-blue-200">findAll</span>{'();\n    '}
-                {'res.'}<span className="text-blue-200">json</span>{'(courses);\n  }\n);'}
-              </code></pre>
-            </div>
+
+          <div className="relative mx-auto h-[27rem] min-w-0 w-full max-w-[38rem] translate-y-2 [perspective:1100px] lg:mx-0 lg:max-w-none max-lg:h-[25rem] max-[639px]:mt-2 max-[639px]:h-[19rem]" aria-label="Khóa học nổi bật">
+            {heroCourses?.map((course, index) => {
+              const position = [
+                'left-0 top-[3.4rem] rotate-[-7deg] translate-y-4',
+                'left-[24%] top-4 z-20 h-48 w-[52%]',
+                'right-0 top-[3.4rem] rotate-[7deg] translate-y-4',
+                'top-auto bottom-[6.5rem] left-[8%] z-10 h-28 w-[38%] rotate-[-20deg] border-[3px] rounded-[.8rem]',
+                'top-auto bottom-[6.5rem] right-[8%] z-10 h-28 w-[38%] rotate-[20deg] border-[3px] rounded-[.8rem]',
+              ][index]
+              const mobilePosition = index < 3
+                ? 'max-[639px]:top-8 max-[639px]:h-[5.7rem] max-[639px]:border-[3px] max-[639px]:rounded-[.8rem]'
+                : `max-[639px]:bottom-[8.5rem] max-[639px]:h-20 max-[639px]:w-[42%] ${index === 3 ? 'max-[639px]:left-[2%]' : 'max-[639px]:right-[2%]'}`
+              const centerMobile = index === 1 ? 'max-[639px]:top-2 max-[639px]:h-[6.3rem]' : ''
+
+              return (
+                <Link
+                  key={course.id}
+                  to={`/courses/${course.id}`}
+                  className={`absolute top-[3.4rem] block h-[10.5rem] w-[48%] overflow-hidden rounded-[1.1rem] border-[5px] border-white/90 bg-[#e8eef6] text-white shadow-[0_22px_55px_rgb(43_16_5_/_36%)] transition duration-200 hover:z-50 hover:-translate-y-2 hover:rotate-0 hover:scale-[1.025] hover:shadow-[0_30px_64px_rgb(43_16_5_/_45%)] ${position} ${mobilePosition} ${centerMobile}`}
+                >
+                  <img className="h-full w-full object-cover object-center" src={course.thumbnail_url} alt="" />
+                  <div className="absolute inset-[40%_0_0] bg-gradient-to-b from-transparent via-[#0f141b]/20 to-[#0f141b]/90" />
+                  <div className="absolute bottom-4 left-4 right-4 max-[639px]:bottom-2 max-[639px]:left-2 max-[639px]:right-2">
+                    <span className="inline-block rounded-full bg-[#c7ecff] px-2 py-1 text-[.62rem] font-extrabold text-[#15345e] max-[639px]:px-1.5 max-[639px]:py-[.2rem] max-[639px]:text-[.48rem]">{course.category}</span>
+                    <h2 className="mt-2 line-clamp-3 text-[.92rem] font-bold leading-tight max-[639px]:mt-1 max-[639px]:text-[.66rem]">{course.title}</h2>
+                    <small className="mt-1 block text-[.68rem] text-white/80 max-[639px]:mt-1 max-[639px]:text-[.52rem]">{course.instructor}</small>
+                  </div>
+                </Link>
+              )
+            })}
+            {heroCourses === null && (
+              <div className="absolute inset-[25%_5%] grid place-items-center rounded-2xl border border-dashed border-white/35 text-sm text-[#ffe9d1]" role="status">Đang tải khóa học…</div>
+            )}
+            {heroCourses?.length === 0 && (
+              <div className="absolute inset-[25%_5%] grid place-items-center rounded-2xl border border-dashed border-white/35 text-sm text-[#ffe9d1]" role="status">Khóa học nổi bật sẽ sớm xuất hiện.</div>
+            )}
           </div>
         </div>
       </section>

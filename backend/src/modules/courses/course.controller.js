@@ -71,8 +71,15 @@ export const getAuthoredCourses = async (req, res, next) => {
 // Láº¥y danh sĂ¡ch khĂ³a há»c Ä‘Ă£ duyá»‡t.
 export const getCourses = async (req, res, next) => {
     try {
-        const courses = await courseService.getCourses(req.query.q);
-        res.json({ status: 'success', data: courses });
+        const courses = await courseService.getCourses(
+            req.query.q,
+            req.query.categoryId,
+            req.query.minRating,
+            req.query.priceRange,
+            req.query.sortBy,
+            req.query.page,
+        );
+        res.json({ status: 'success', data: courses.courses, pagination: courses.pagination });
     } catch (error) {
         next(error);
     }

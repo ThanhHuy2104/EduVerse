@@ -6,7 +6,6 @@ const AuthFormCard = ({
   subtitle,
   submitLabel,
   submitDisabled = false,
-  error,
   onSubmit,
   footerText,
   footerLinkText,
@@ -23,12 +22,6 @@ const AuthFormCard = ({
           <h1 className="text-2xl font-bold text-zinc-900">{title}</h1>
           <p className="mt-1.5 text-sm text-zinc-500">{subtitle}</p>
         </div>
-
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={onSubmit} className="space-y-4">
           {children}

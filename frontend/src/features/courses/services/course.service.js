@@ -33,9 +33,21 @@ export const getAuthoredCourses = async () => {
   return response.data.data
 }
 
-export const getCourses = async (keyword = '') => {
-  const response = await api.get('/courses', { params: { q: keyword || undefined } })
-  return response.data.data
+export const getCourses = async (keyword = '', categoryId = '', minRating = '', priceRange = '', sortBy = '', page = 1) => {
+  const response = await api.get('/courses', {
+    params: {
+      q: keyword || undefined,
+      categoryId: categoryId || undefined,
+      minRating: minRating || undefined,
+      priceRange: priceRange || undefined,
+      sortBy: sortBy || undefined,
+      page,
+    },
+  })
+  return {
+    courses: response.data.data,
+    pagination: response.data.pagination,
+  }
 }
 
 export const getCourseById = async (courseId) => {

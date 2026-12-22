@@ -12,7 +12,6 @@ const SignUpPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -21,19 +20,16 @@ const SignUpPage = () => {
 
     if (!fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       const msg = 'Vui lòng nhập đầy đủ họ tên, email và mật khẩu.';
-      setError(msg);
       toast.warning(msg);
       return;
     }
 
     if (password !== confirmPassword) {
       const msg = 'Mật khẩu xác nhận không khớp.';
-      setError(msg);
       toast.warning(msg);
       return;
     }
 
-    setError('');
     setSubmitting(true);
     try {
       await signup({ fullName: fullName.trim(), email: email.trim(), password });
@@ -41,7 +37,6 @@ const SignUpPage = () => {
       navigate('/signin', { replace: true });
     } catch (err) {
       const msg = err.response?.data?.message || 'Không thể đăng ký tài khoản. Vui lòng thử lại.';
-      setError(msg);
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -54,7 +49,6 @@ const SignUpPage = () => {
       subtitle="Tạo tài khoản mới để bắt đầu học tập cùng EduVerse"
       submitLabel={submitting ? 'Đang đăng ký…' : 'Đăng ký'}
       submitDisabled={submitting}
-      error={error}
       onSubmit={handleSubmit}
       footerText="Đã có tài khoản?"
       footerLinkText="Đăng nhập"

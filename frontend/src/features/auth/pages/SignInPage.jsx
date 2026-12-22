@@ -10,7 +10,6 @@ const SignInPage = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const { SignIn } = useAuth();
@@ -20,12 +19,10 @@ const SignInPage = () => {
 
     if (!email.trim() || !password.trim()) {
       const msg = "Vui lòng nhập đầy đủ email và mật khẩu.";
-      setError(msg);
       toast.warning(msg);
       return;
     }
 
-    setError("");
     setSubmitting(true);
     try {
       const signedUser = await SignIn({
@@ -39,7 +36,6 @@ const SignInPage = () => {
       const msg =
         err.response?.data?.message ||
         "Không thể đăng nhập tài khoản. Vui lòng thử lại.";
-      setError(msg);
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -51,7 +47,6 @@ const SignInPage = () => {
       title="Đăng nhập"
       subtitle="Chào mừng bạn quay trở lại với EduVerse"
       submitLabel="Đăng nhập"
-      error={error}
       onSubmit={handleSubmit}
       footerText="Chưa có tài khoản?"
       footerLinkText="Đăng ký ngay"
