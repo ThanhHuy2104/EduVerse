@@ -9,6 +9,9 @@ import {
   ShoppingCart,
   ChevronDown,
   ChevronUp,
+  Award,
+  BookOpen,
+  Users,
 } from "lucide-react";
 import { formatVND } from "../../../data/mockData";
 import { getCourseAccess, getCourseById } from "../services/course.service.js";
@@ -17,6 +20,24 @@ import { AuthContext } from "../../../contexts/AuthContext.jsx";
 import BuyCourseButton from "../../enrollments/components/BuyCourseButton.jsx";
 import AddToCartButton from "../../cart/components/AddToCartButton.jsx";
 import ErrorPage from "../../../pages/ErrorPage.jsx";
+
+const demoInstructorCourses = [
+  { rating: 4.8, reviews: 126, students: 1800 },
+  { rating: 4.6, reviews: 98, students: 1350 },
+  { rating: 4.9, reviews: 201, students: 2400 },
+  { rating: 4.7, reviews: 75, students: 890 },
+  { rating: 4.5, reviews: 64, students: 720 },
+];
+
+const demoInstructorStats = demoInstructorCourses.reduce(
+  (stats, instructorCourse) => ({
+    courseCount: stats.courseCount + 1,
+    ratingTotal: stats.ratingTotal + instructorCourse.rating,
+    reviewCount: stats.reviewCount + instructorCourse.reviews,
+    studentCount: stats.studentCount + instructorCourse.students,
+  }),
+  { courseCount: 0, ratingTotal: 0, reviewCount: 0, studentCount: 0 },
+);
 
 function CourseActions({ access, courseId, firstLesson }) {
   if (access?.isAuthor) return <p className="text-sm font-semibold">Bạn là giảng viên của khóa học này.</p>;
@@ -228,6 +249,53 @@ const CourseDetail = ({ courseId, signedIn }) => {
               })}
             </div>
           </div>
+
+          <section className="rounded-lg border border-zinc-200 bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-zinc-900">Giảng viên</h2>
+              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-500">
+                Số liệu minh họa
+              </span>
+            </div>
+            <div className="mt-4 flex items-center gap-4">
+              <div
+                aria-hidden="true"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-900 ring-2 ring-blue-200"
+              >
+                {(course.instructor || 'Giảng viên')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(-2)
+                  .map((part) => part[0])
+                  .join('')
+                  .toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-blue-900">
+                  {course.instructor || 'Chưa cập nhật tên giảng viên'}
+                </p>
+                <p className="mt-1 text-sm text-zinc-600">Tác giả và giảng viên trên EduVerse</p>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-3 border-t border-zinc-100 pt-4 text-sm text-zinc-700 sm:grid-cols-2">
+              <div className="flex items-center gap-2.5">
+                <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
+                <span>{(demoInstructorStats.ratingTotal / demoInstructorStats.courseCount).toFixed(1)} xếp hạng giảng viên</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Award className="h-4 w-4 shrink-0 text-blue-900" />
+                <span>{demoInstructorStats.reviewCount.toLocaleString('vi-VN')} đánh giá</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Users className="h-4 w-4 shrink-0 text-blue-900" />
+                <span>{demoInstructorStats.studentCount.toLocaleString('vi-VN')} học viên</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <BookOpen className="h-4 w-4 shrink-0 text-blue-900" />
+                <span>{demoInstructorStats.courseCount} khóa học</span>
+              </div>
+            </div>
+          </section>
 
           <CourseReviews
             courseId={courseId}

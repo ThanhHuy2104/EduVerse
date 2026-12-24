@@ -74,7 +74,7 @@ export default function CourseReviews({ courseId, reviews, canReview, onReviewsC
             Chưa có đánh giá cho khóa học này.
           </p>
         )}
-        {reviews.map((rev) => (
+        {reviews.slice(0, 4).map((rev) => (
           <div
             key={rev.id}
             className="border-b border-zinc-100 pb-4 last:border-none"
@@ -99,6 +99,15 @@ export default function CourseReviews({ courseId, reviews, canReview, onReviewsC
           </div>
         ))}
       </div>
+      {reviews.length > 4 && (
+        <button
+          type="button"
+          disabled
+          className="mt-4 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-blue-900 opacity-70"
+        >
+          Xem tất cả đánh giá
+        </button>
+      )}
     </div>
   );
 }
