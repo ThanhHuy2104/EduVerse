@@ -25,13 +25,12 @@ const HomePage = () => {
 
   return (
     <>
-      <section className="relative isolate left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 grid w-screen overflow-hidden bg-[radial-gradient(ellipse_at_15%_110%,rgb(73_161_255_/_30%),transparent_42%),linear-gradient(112deg,#101c3d_0%,#1b3976_48%,#102d56_100%)] text-white before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(circle_at_20%_30%,white_0_1px,transparent_2px),radial-gradient(circle_at_70%_60%,white_0_1px,transparent_2px)] before:bg-[length:54px_54px,81px_81px] before:opacity-[.15] after:pointer-events-none after:absolute after:-right-56 after:-top-[22rem] after:-z-10 after:h-[38rem] after:w-[38rem] after:rounded-full after:border after:border-white/15 after:shadow-[0_0_0_36px_rgb(255_255_255_/_4%),0_0_0_72px_rgb(255_255_255_/_3%)]">
+      <section className="relative isolate left-1/2 mb-10 -ml-[50vw] -mr-[50vw] -mt-10 grid w-screen overflow-hidden bg-[radial-gradient(ellipse_at_15%_110%,rgb(73_161_255_/_30%),transparent_42%),linear-gradient(112deg,#101c3d_0%,#1b3976_48%,#102d56_100%)] text-white after:pointer-events-none after:absolute after:-right-56 after:-top-[22rem] after:-z-10 after:h-[38rem] after:w-[38rem] after:rounded-full after:border after:border-white/15 after:shadow-[0_0_0_36px_rgb(255_255_255_/_4%),0_0_0_72px_rgb(255_255_255_/_3%)]">
         <div aria-hidden="true" className="pointer-events-none absolute -left-[10%] -top-48 -z-10 h-72 w-72 rounded-full bg-[#587ee8]/30 blur-[70px]" />
         <div aria-hidden="true" className="pointer-events-none absolute bottom-[-14rem] left-[53%] -z-10 h-72 w-72 rounded-full bg-[#38a9d6]/30 blur-[70px]" />
         <div className="mx-auto grid min-h-[31rem] w-full max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:py-14">
           <div className="relative z-10 max-w-[37rem] lg:pl-5">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#e3f4ff] bg-[#e3f4ff] px-4 py-2.5 text-[.72rem] font-bold tracking-[.08em] text-[#14284b]">
-              <Sparkles size={15} />
               HỌC ĐÚNG KỸ NĂNG · ĐI XA HƠN
             </span>
             <h1 className="mt-5 text-[clamp(2.8rem,5.6vw,4.5rem)] font-bold leading-[.91] tracking-[-.075em] text-[#f3f8ff] max-[639px]:text-[clamp(2.7rem,14vw,3.8rem)]">
@@ -55,7 +54,6 @@ const HomePage = () => {
               </button>
             </div>
             <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-[#a9e1ff]">
-              <span className="h-[.45rem] w-[.45rem] rounded-full bg-[#a9e1ff] shadow-[0_0_12px_#a9e1ff]" />
               Học theo lộ trình · Thực hành qua dự án
             </div>
           </div>

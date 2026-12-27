@@ -37,6 +37,8 @@ const CartContent = () => {
   const [removingId, setRemovingId] = useState(null);
   // Cờ đánh dấu đang gửi request thanh toán lên server.
   const [checkingOut, setCheckingOut] = useState(false);
+  // Cờ mở hộp thoại xác nhận trước khi thanh toán.
+  const [openConfirm, setOpenConfirm] = useState(false);
   // Cờ đánh dấu vừa thanh toán thành công để hiển thị banner thông báo.
   const [checkedOut, setCheckedOut] = useState(false);
 
@@ -145,10 +147,27 @@ const CartContent = () => {
     }
   };
 
+  // Mở hộp thoại xác nhận trước khi thanh toán.
+  const handleOpenCheckoutConfirm = () => {
+    if (checkingOut) return;
+    if (selectedItems.length === 0) {
+      toast.warning('Vui lòng chọn ít nhất một khóa học để thanh toán.');
+      return;
+    }
+    setOpenConfirm(true);
+  };
+
+  // Đóng hộp thoại xác nhận thanh toán.
+  const handleCloseCheckoutConfirm = () => {
+    if (checkingOut) return;
+    setOpenConfirm(false);
+  };
+
   // Gọi API thanh toán cho các khóa học đã chọn và loại bỏ chúng khỏi danh sách hiển thị.
   const handleCheckout = async () => {
     if (checkingOut) return;
     if (selectedItems.length === 0) {
+      setOpenConfirm(false);
       toast.warning('Vui lòng chọn ít nhất một khóa học để thanh toán.');
       return;
     }
@@ -160,11 +179,13 @@ const CartContent = () => {
     const paidIds = selectedItems.map((item) => item.id);
     try {
       await checkoutCart(paidIds);
+      setOpenConfirm(false);
       setCheckedOut(true);
       setCartItems((prev) => prev.filter((item) => !paidIds.includes(item.id)));
       setSelectedIds([]);
       toast.success('Thanh toán thành công!');
     } catch (err) {
+      setOpenConfirm(false);
       handleActionError(err, 'Thanh toán thất bại. Vui lòng thử lại.', 'Bạn đã đăng ký ít nhất một khóa học được chọn.');
     } finally {
       setCheckingOut(false);
@@ -341,7 +362,7 @@ const CartContent = () => {
 
             <button
               type="button"
-              onClick={handleCheckout}
+              onClick={handleOpenCheckoutConfirm}
               disabled={selectedItems.length === 0 || checkingOut}
               className="mt-5 w-full cursor-pointer rounded-lg bg-blue-900 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -356,6 +377,46 @@ const CartContent = () => {
             >
               Tiếp tục xem khóa học
             </Link>
+          </div>
+        </div>
+      )}
+
+      {openConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={handleCloseCheckoutConfirm}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl bg-white p-5 shadow-lg"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-zinc-900">
+              Xác nhận thanh toán
+            </h3>
+            <p className="mt-2 text-sm text-zinc-600">
+              Bạn có chắc chắn muốn thanh toán{' '}
+              <strong className="text-zinc-900">{selectedItems.length} khóa học</strong>{' '}
+              với tổng tiền{' '}
+              <strong className="text-blue-900">{formatVND(totalPrice)}</strong>?
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleCloseCheckoutConfirm}
+                disabled={checkingOut}
+                className="cursor-pointer rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleCheckout}
+                disabled={checkingOut}
+                className="cursor-pointer rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+              >
+                {checkingOut ? 'Đang thanh toán…' : 'Xác nhận thanh toán'}
+              </button>
+            </div>
           </div>
         </div>
       )}
