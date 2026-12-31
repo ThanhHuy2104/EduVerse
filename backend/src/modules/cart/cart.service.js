@@ -1,4 +1,5 @@
 import * as cartRepository from './cart.repository.js'
+import pool from '../../config/db.js'
 import { AppError } from '../../utils/appError.util.js'
 
 export const getCartItems = async (userId) => {
@@ -25,13 +26,36 @@ export const removeCartItem = async (userId, courseId) => {
 };
 
 export const checkoutCart = async (userId, courseIds) => {
+    const uniqueCourseIds = [...new Set(courseIds)];
+    const connection = await pool.getConnection();
     try {
-        return await cartRepository.checkoutCart(userId, [...new Set(courseIds)]);
+        await connection.beginTransaction();
+
+        const cartItems = await cartRepository.getCartItems(userId, connection);
+        if (cartItems.length === 0) {
+            throw new AppError('Giỏ hàng trống.', 400);
+        }
+
+        const cartCourseIds = new Set(cartItems.map((item) => item.courseId));
+        const hasInvalidCourse = uniqueCourseIds.some((id) => !cartCourseIds.has(id));
+        if (hasInvalidCourse) {
+            throw new AppError('Một số khóa học không có trong giỏ hàng.', 400);
+        }
+
+        const affectedRows = await cartRepository.checkoutCart(userId, uniqueCourseIds, connection);
+        await cartRepository.removeCartItems(userId, uniqueCourseIds, connection);
+
+        await connection.commit();
+        return affectedRows;
     } catch (error) {
+        await connection.rollback();
         if (error.code === 'ER_DUP_ENTRY') {
             throw new AppError('Bạn đã đăng ký ít nhất một khóa học được chọn.', 409);
         }
         throw error;
+    } finally {
+        connection.release();
     }
-
 };
+
+

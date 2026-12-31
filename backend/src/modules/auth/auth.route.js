@@ -1,7 +1,7 @@
 import express from 'express';
 import * as authController from './auth.controller.js';
 import { validate } from '../../middlewares/validate.middleware.js';
-import { signUpSchema, signInSchema } from '../../validators/auth.schema.js';
+import { signUpSchema, signInSchema, forgotPasswordSchema, resetPasswordSchema } from '../../validators/auth.schema.js';
 
 const router = express.Router();
 
@@ -17,4 +17,9 @@ router.post('/refresh', authController.refresh);
 // Đăng xuất, xóa session trong DB và xóa Cookie. Quyền: người dùng / quản trị viên.
 router.post('/logout', authController.logout);
 
+// Quên mật khẩu, gửi email OTP. Quyền: công khai.
+router.post('/forgot-password', validate(forgotPasswordSchema), authController.forgotPassword);
+
+// Reset mật khẩu bằng OTP. Quyền: công khai.
+router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword);
 export default router;

@@ -14,3 +14,13 @@ export const logout = async () => {
   const response = await api.post('/auth/logout')
   return response.data
 }
+
+export const forgotPassword = async (email) => {
+  const response = await api.post('/auth/forgot-password', { email })
+  return response.data
+}
+
+export const resetPassword = async ({ email, otp, password, confirmPassword }) => {
+  const response = await api.post('/auth/reset-password', { email, otp, password, confirmPassword })
+  return response.data
+}

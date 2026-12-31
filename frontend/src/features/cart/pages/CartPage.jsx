@@ -1,9 +1,9 @@
 import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ShoppingCart, Star, Trash2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShoppingCart, Star, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthContext } from '../../../contexts/AuthContext.jsx';
-import { formatVND } from '../../../data/mockData.js';
+import { DEMO_BALANCE, formatVND } from '../../../data/mockData.js';
 import {
   checkoutCart,
   getCartItems,
@@ -357,6 +357,33 @@ const CartContent = () => {
                 <span className="text-2xl font-bold text-blue-900">
                   {formatVND(totalPrice)}
                 </span>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs">
+                <div className="flex items-center justify-between text-zinc-600">
+                  <span className="flex items-center gap-1.5">
+                    <Wallet className="h-3.5 w-3.5 text-blue-900" />
+                    <span>Số dư hiện tại</span>
+                  </span>
+                  <span className="font-semibold text-zinc-900">
+                    {formatVND(DEMO_BALANCE)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-zinc-200 pt-2">
+                  <span className="text-zinc-600">Còn lại sau thanh toán</span>
+                  <span
+                    className={`font-bold ${
+                      DEMO_BALANCE < totalPrice ? 'text-red-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    {formatVND(DEMO_BALANCE - totalPrice)}
+                  </span>
+                </div>
+                {DEMO_BALANCE < totalPrice && (
+                  <p className="text-[11px] font-medium text-red-600">
+                    Số dư không đủ cho đơn hàng này (minh họa).
+                  </p>
+                )}
               </div>
             </div>
 

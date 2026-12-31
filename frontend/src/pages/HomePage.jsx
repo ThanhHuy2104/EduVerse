@@ -1,8 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Flame, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  Award,
+  Code2,
+  Database,
+  Flame,
+  Layers,
+  Server,
+  Terminal,
+} from 'lucide-react'
 import CoursesPage from '../features/courses/pages/CoursesPage.jsx'
 import { getCourses } from '../features/courses/services/course.service.js'
+
+const SKILL_DOMAINS = [
+  { label: 'Backend & API', query: 'Backend', icon: Server, desc: 'Node.js, RESTful, Bảo mật' },
+  { label: 'Frontend hiện đại', query: 'Frontend', icon: Code2, desc: 'React, UI/UX, Responsive' },
+  { label: 'SQL & Dữ liệu', query: 'SQL', icon: Database, desc: 'PostgreSQL, Tối ưu truy vấn' },
+  { label: 'DevOps & Cloud', query: 'DevOps', icon: Terminal, desc: 'Docker, CI/CD, Linux' },
+  { label: 'Fullstack thực chiến', query: 'Web', icon: Layers, desc: 'Xây dựng sản phẩm hoàn chỉnh' },
+  { label: 'Nền tảng Kỹ sư', query: 'Java', icon: Award, desc: 'OOP, Cấu trúc dữ liệu' },
+]
 
 const HomePage = () => {
   const [heroCourses, setHeroCourses] = useState(null)
@@ -95,6 +113,41 @@ const HomePage = () => {
               <div className="absolute inset-[25%_5%] grid place-items-center rounded-2xl border border-dashed border-white/35 text-sm text-[#ffe9d1]" role="status">Khóa học nổi bật sẽ sớm xuất hiện.</div>
             )}
           </div>
+        </div>
+      </section>
+
+      <section className="mb-10 space-y-5">
+        <div>
+          <p className="text-xs font-bold tracking-wider text-blue-900 uppercase">
+            Lộ trình chuyên môn
+          </p>
+          <h2 className="mt-1 text-xl font-bold text-zinc-900 sm:text-2xl">
+            Khám phá theo nhóm kỹ năng CNTT
+          </h2>
+        </div>
+
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {SKILL_DOMAINS.map((domain) => {
+            const Icon = domain.icon
+            return (
+              <Link
+                key={domain.label}
+                to={`/courses?q=${encodeURIComponent(domain.query)}`}
+                className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-blue-900 hover:shadow-md"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-900 transition group-hover:bg-blue-900 group-hover:text-white">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold text-zinc-900 group-hover:text-blue-900">
+                    {domain.label}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-zinc-500">{domain.desc}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-blue-900" />
+              </Link>
+            )
+          })}
         </div>
       </section>
 

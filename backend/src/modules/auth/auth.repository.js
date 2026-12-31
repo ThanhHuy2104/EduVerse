@@ -72,3 +72,34 @@ export const getCourseOwnerByLessonId = async (lessonId) => {
     );
     return rows[0];
 };
+
+// Xóa OTP cũ theo email.
+export const deleteResetOtpByEmail = async (email) => {
+    await pool.execute('DELETE FROM password_resets WHERE email = ?', [email]);
+};
+
+// Lưu mã OTP mới (hết hạn sau 10 phút).
+export const saveResetOtp = async (email, otpHash) => {
+    await pool.execute(
+        'INSERT INTO password_resets (email, otp_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))',
+        [email, otpHash]
+    );
+};
+
+// Tìm OTP còn hạn mới nhất theo email.
+export const findValidResetOtpByEmail = async (email) => {
+    const [rows] = await pool.execute(
+        `SELECT * FROM password_resets
+         WHERE email = ? AND expires_at > NOW()
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1`,
+        [email]
+    );
+    return rows[0];
+};
+
+// Cập nhật mật khẩu mới theo email.
+export const updatePasswordByEmail = async (email, hashedPassword) => {
+    await pool.execute('UPDATE users SET password = ? WHERE email = ?', [hashedPassword, email]);
+};
+

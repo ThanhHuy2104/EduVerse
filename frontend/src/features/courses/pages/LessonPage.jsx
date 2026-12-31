@@ -18,6 +18,8 @@ import { getSectionsByCourse } from '../services/section.service.js';
 import ErrorPage from '../../../pages/ErrorPage.jsx';
 
 import LessonVideo from '../components/LessonVideo.jsx';
+import AiLessonSummaryButton, { AiLessonSummaryPanel } from '../../ai/components/AiLessonSummaryButton.jsx';
+import AiSectionQuizButton from '../../ai/components/AiSectionQuizButton.jsx';
 
 const LessonPage = () => {
   const { lessonId } = useParams();
@@ -92,6 +94,8 @@ const CoursePlayer = ({ course, lessons, currentIndex, source, progress, onProgr
   const [progressError, setProgressError] = useState('');
   const [openSectionIds, setOpenSectionIds] = useState([currentLesson.sectionId]);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [summaryOpenForId, setSummaryOpenForId] = useState(null);
+  const showSummary = summaryOpenForId === currentLesson.id;
 
   const prevLesson = lessons[currentIndex - 1];
   const nextLesson = lessons[currentIndex + 1];
@@ -224,9 +228,30 @@ const CoursePlayer = ({ course, lessons, currentIndex, source, progress, onProgr
           </div>
 
           <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-bold text-zinc-900">{currentLesson.title}</h2>
-            <p className="mt-1 text-xs text-zinc-500">Giảng viên: {course.instructor}</p>
-            <p className="mt-3 text-sm text-zinc-700">{currentLesson.sectionTitle}</p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-zinc-900">{currentLesson.title}</h2>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Giảng viên: {course.instructor} • {currentLesson.sectionTitle}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <AiLessonSummaryButton
+                  open={showSummary}
+                  onToggle={() =>
+                    setSummaryOpenForId(showSummary ? null : currentLesson.id)
+                  }
+                />
+              </div>
+            </div>
+
+            {showSummary && (
+              <AiLessonSummaryPanel
+                lessonTitle={currentLesson.title}
+                onClose={() => setSummaryOpenForId(null)}
+              />
+            )}
           </section>
         </div>
 
@@ -265,52 +290,57 @@ const CoursePlayer = ({ course, lessons, currentIndex, source, progress, onProgr
                     </button>
 
                     {isOpen && (
-                      <ul className="divide-y divide-zinc-100">
-                        {section.lessons.map((lesson) => {
-                          const isActive = lesson.id === currentLesson.id;
-                          const isDone = completedIds.includes(Number(lesson.id));
+                      <div>
+                        <ul className="divide-y divide-zinc-100">
+                          {section.lessons.map((lesson) => {
+                            const isActive = lesson.id === currentLesson.id;
+                            const isDone = completedIds.includes(Number(lesson.id));
 
-                          return (
-                            <li
-                              key={lesson.id}
-                              className={`flex items-start gap-2.5 px-4 py-3 transition ${
-                                isActive ? 'bg-blue-50' : 'hover:bg-zinc-50'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => handleMarkComplete(lesson.id)}
-                                disabled={isDone || pendingLessonId !== null}
-                                aria-label={`Đánh dấu hoàn thành ${lesson.title}`}
-                                className="mt-0.5 shrink-0 cursor-pointer text-zinc-400 hover:text-blue-900 disabled:cursor-default"
+                            return (
+                              <li
+                                key={lesson.id}
+                                className={`flex items-start gap-2.5 px-4 py-3 transition ${
+                                  isActive ? 'bg-blue-50' : 'hover:bg-zinc-50'
+                                }`}
                               >
-                                {isDone ? (
-                                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                ) : (
-                                  <Circle className="h-4 w-4" />
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleSelectLesson(lesson.id)}
-                                className="flex-1 cursor-pointer text-left"
-                              >
-                                <p
-                                  className={`text-xs leading-snug ${
-                                    isActive
-                                      ? 'font-bold text-blue-900'
-                                      : 'font-medium text-zinc-800'
-                                  }`}
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkComplete(lesson.id)}
+                                  disabled={isDone || pendingLessonId !== null}
+                                  aria-label={`Đánh dấu hoàn thành ${lesson.title}`}
+                                  className="mt-0.5 shrink-0 cursor-pointer text-zinc-400 hover:text-blue-900 disabled:cursor-default"
                                 >
-                                  {lesson.title}
-                                </p>
+                                  {isDone ? (
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                  ) : (
+                                    <Circle className="h-4 w-4" />
+                                  )}
+                                </button>
 
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectLesson(lesson.id)}
+                                  className="flex-1 cursor-pointer text-left"
+                                >
+                                  <p
+                                    className={`text-xs leading-snug ${
+                                      isActive
+                                        ? 'font-bold text-blue-900'
+                                        : 'font-medium text-zinc-800'
+                                    }`}
+                                  >
+                                    {lesson.title}
+                                  </p>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        <div className="border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5">
+                          <AiSectionQuizButton sectionTitle={section.title} />
+                        </div>
+                      </div>
                     )}
                   </div>
                 );

@@ -4,3 +4,5 @@ export const formatVND = (amount) => {
     currency: 'VND',
   }).format(amount)
 }
+
+export const DEMO_BALANCE = 1500000

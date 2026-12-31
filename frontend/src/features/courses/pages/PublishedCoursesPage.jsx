@@ -149,7 +149,9 @@ function AuthorCourses() {
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       course.status === 'APPROVED'
                         ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                        : course.status === 'REJECTED'
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-amber-50 text-amber-700'
                     }`}
                   >
                     {STATUS_LABELS[course.status] ?? course.status}

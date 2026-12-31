@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import AuthFormCard from "../components/AuthFormCard.jsx";
 import AuthInput from "../components/AuthInput.jsx";
 import { useAuth } from "../../../hooks/useAuth.js";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 const SignInPage = () => {
   const navigate = useNavigate();
@@ -72,6 +72,14 @@ const SignInPage = () => {
         icon={Lock}
         autoComplete="current-password"
       />
+      <div className="-mt-1 text-right">
+        <Link
+          to="/forgot-password"
+          className="text-xs font-semibold text-blue-900 hover:underline"
+        >
+          Quên mật khẩu?
+        </Link>
+      </div>
     </AuthFormCard>
   );
 };

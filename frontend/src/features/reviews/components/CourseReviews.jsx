@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { getCourseReviews, submitCourseReview } from "../services/review.service.js";
+import AllReviewsModal from "../../courses/components/AllReviewsModal.jsx";
 
 export default function CourseReviews({ courseId, reviews, canReview, onReviewsChange }) {
   const [sending, setSending] = useState(false);
   const [reviewMessage, setReviewMessage] = useState("");
-
   const [submitted, setSubmitted] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
   async function handleReview(event) {
     event.preventDefault();
@@ -102,12 +103,17 @@ export default function CourseReviews({ courseId, reviews, canReview, onReviewsC
       {reviews.length > 4 && (
         <button
           type="button"
-          disabled
-          className="mt-4 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-blue-900 opacity-70"
+          onClick={() => setShowAllReviews(true)}
+          className="mt-4 cursor-pointer rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-blue-900 transition-colors hover:bg-blue-50"
         >
-          Xem tất cả đánh giá
+          Xem tất cả đánh giá ({reviews.length})
         </button>
       )}
+      <AllReviewsModal
+        open={showAllReviews}
+        onClose={() => setShowAllReviews(false)}
+        reviews={reviews}
+      />
     </div>
   );
 }

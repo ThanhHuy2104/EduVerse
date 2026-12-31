@@ -80,3 +80,30 @@ export const logout = async (req, res, next) => {
         return next(error);
     }
 };
+
+// Gửi mã OTP đặt lại mật khẩu qua email.
+export const forgotPassword = async (req, res, next) => {
+    try {
+        await authService.forgotPassword(req.body.email);
+        // Luôn trả thông báo chung để tránh lộ email đã đăng ký.
+        return res.status(200).json({
+            status: 'success',
+            message: 'Nếu email tồn tại, mã OTP đã được gửi đến hộp thư của bạn.',
+        });
+    } catch (error) {
+        return next(error);
+    }
+};
+
+// Xác thực OTP và đặt lại mật khẩu mới.
+export const resetPassword = async (req, res, next) => {
+    try {
+        await authService.resetPassword(req.body);
+        return res.status(200).json({
+            status: 'success',
+            message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+        });
+    } catch (error) {
+        return next(error);
+    }
+};

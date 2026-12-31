@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { GraduationCap, Search, ShoppingCart, User, X } from 'lucide-react'
+import { GraduationCap, Search, ShoppingCart, Sparkles, User, Wallet, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../hooks/useAuth.js'
+import { DEMO_BALANCE, formatVND } from '../data/mockData.js'
+import NotificationBell from './NotificationBell.jsx'
 
 const Header = () => {
   const navigate = useNavigate()
@@ -60,6 +62,29 @@ const Header = () => {
 
   return (
     <header className="fixed left-0 right-0 top-0 z-30 border-b border-zinc-200 bg-white">
+      {/* Thanh tiện ích phía trên */}
+      <div className="hidden border-b border-zinc-800 bg-zinc-900 text-xs text-zinc-300 lg:block">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <Link to="/" className="font-semibold text-white transition hover:text-zinc-200">
+              Dành cho Học viên
+            </Link>
+            <Link to="/published-courses" className="font-medium text-zinc-300 transition hover:text-white">
+              Kênh Giảng viên
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chatbot'))}
+              className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-zinc-300 transition hover:text-white"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-blue-400" />
+              <span>Tư vấn lộ trình AI</span>
+            </button>
+          </div>
+          <span className="text-zinc-400">Học lập trình thực chiến · Lộ trình chuẩn quốc tế</span>
+        </div>
+      </div>
+
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Logo */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
@@ -104,6 +129,21 @@ const Header = () => {
               Khóa học của tôi
             </NavLink>
           )}
+
+          {/* Số dư tài khoản (giao diện minh họa) */}
+          {isAuthenticated && (
+            <Link
+              to="/profile"
+              title="Số dư tài khoản (minh họa)"
+              className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-semibold text-zinc-800 transition hover:border-blue-900 hover:bg-blue-50 hover:text-blue-900 md:inline-flex"
+            >
+              <Wallet className="h-3.5 w-3.5 text-blue-900" />
+              <span>{formatVND(DEMO_BALANCE)}</span>
+            </Link>
+          )}
+
+          {/* Thông báo duyệt khóa học */}
+          {isAuthenticated && <NotificationBell />}
 
           {/* Giỏ hàng */}
           <Link
