@@ -11,6 +11,8 @@ app.use(cors({
   origin: [
     'http://localhost:5173',
     'https://edu-verse-ten-bay.vercel.app',
+    'https://www.eduversevn.io.vn',
+    'https://eduversevn.io.vn',
   ],
   credentials: true,
 }));
